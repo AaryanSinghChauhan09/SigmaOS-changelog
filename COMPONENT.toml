@@ -1,0 +1,6 @@
+[component]
+name = "sigmaos-changelog"
+version = "0.1.0"
+category = "system"
+description = "SigmaOS changelog management for rolling releases"
+license = "GPL-3.0-or-later"
