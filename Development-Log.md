@@ -1169,3 +1169,14 @@ Remaining Debian-essential gaps for next batch: man-db, bc/dc, sed subset, dialo
 
 - New repo SigmaOS-bc: arbitrary-precision calculator. bc interpreter (vars, arrays, functions, control flow, GNU ibase/obase radix semantics, -l math lib verified to 20 digits vs GNU bc) + dc stack language (k/i/o scale+radix, full command set). Runtime errors continue per GNU. 10 tests, clippy/fmt clean.
 - Earlier: SigmaOS-sed (BRE/ERE stream editor, GNU-differential tested), SigmaOS-man-db, SigmaOS-awk registered+pushed.
+
+## 2026-12-08 — Debian-essential batch B/C shipped
+
+- SigmaOS-dnsutils: real RFC 1035 UDP DNS client (dig/host/nslookup), name compression incl. rdata pointers, PTR reverse; verified live vs 8.8.8.8.
+- SigmaOS-whois: TCP :43 + IANA TLD-referral chain (thin-registry two-step), verified example.com via whois.iana.org -> verisign.
+- SigmaOS-needrestart: /proc deleted-lib scan, stale-process exe-mtime heuristic, kernel/modules freshness.
+- SigmaOS-debconf: debconf wire protocol codec + session driver, config.dat selections merge, .templates parser; communicate/get/set CLIs verified.
+- SigmaOS-debootstrap: Packages index parser, dep closure w/ alternatives, deb fetch (curl/wget) + dpkg-deb/ar/tar extract, apt sources writer.
+- SigmaOS-dialog: crossterm TUI msgbox/yesno/inputbox/menu/checklist/textbox + whiptail argv0 compat.
+- SigmaOS-netdiag already existed as real bash delegator (ping/mtr/traceroute/fping/dig/dns/whois); registered earlier.
+- All registered in COMPONENTS.toml + COMPONENTS-ACTIVE.toml; make verify green.
