@@ -1393,3 +1393,27 @@ scaffold grep now shows ~24 generic-named repos, several already real
   deferred: high commit churn + collision risk with the active
   implementation agent for zero functional gain. Logged as cosmetic debt;
   revisit if a manifest-consuming tool ever needs strict schema.
+
+## Content-hygiene audits (2026-12-08 ~22:20)
+
+- Forbidden tracked files: 2 found + fixed — SigmaOS-mac-installer/.DS_Store
+  (removed), SigmaOS-herdr/vendor/portable-pty/Cargo.toml.orig (removed +
+  *.orig/*.rej/.DS_Store added to .gitignore). Both pushed.
+- Large tracked files: 47 >2MB reviewed — all legitimate content
+  (ISO airootfs tool binaries, theme-loop mp4s, screenshot assets,
+  vendored data). One outlier noted: SigmaOS-kernel
+  src/distro/sovereign_thousands_distro_components.rs is a generated
+  122k-line/5.8MB component catalog — intentional data-as-code, left as-is.
+- LICENSE audit: 1,698 GPL-3 / 27 Apache-2.0 / 2 MIT / 3 edge cases
+  (quickshell LGPL — upstream-derived, correct; chromium Arch-copyright
+  text — imported provenance; changelog one-line SPDX stub — personal
+  dotfiles repo). No action needed.
+- Cargo.toml license fields: 1,416 GPL-3.0-or-later + 2 Apache-2.0;
+  3 "missing" are all virtual [workspace] manifests where license is
+  legitimately N/A. Clean.
+- AGENTS.md coverage: 1,731/1,732 repos have AGENTS.md or CLAUDE.md
+  (only archived SigmaOS-libappindicator lacks one — expected).
+- README "## See Also": 971 READMEs lack the section. Deferred — the
+  convention is being applied organically by the implementation agent's
+  docs commits; mass-adding boilerplate cross-links to ~1k READMEs is
+  churn without information value.
