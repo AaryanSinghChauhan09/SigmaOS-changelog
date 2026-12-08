@@ -1317,3 +1317,26 @@ NOTE: a concurrent agent session is actively committing to this fleet
 a kernel-cmdline parser). My command-processor shell-pipeline work was
 overwritten by their commit — left as-is; their implementation is real
 and complementary. Recommend coordinating to avoid write collisions.
+
+## Registry hygiene pass (SigmaOS-meta only — non-conflicting lane)
+
+- audit_component_fleet.py + audit_consolidation.py: fully clean
+  (4129 entries, 0 dupes, 0 dirty at audit time, all 14 suites valid).
+- classify_components.py: classified all 70 unclassified/unknown blocks —
+  62 hand-mapped to fleet engine/category vocabulary (alpm→package_manager,
+  kvm→virtualization, pytorch/tensorflow→ml_framework, prometheus/
+  grafana-loki→monitoring/logging, pacman-*→package_manager/keyring_manager,
+  kernel-{debian..zorin}→kernel_subsystem, site→docs_site, eda→data_engineering,
+  craft→craft_core, email→messaging, platform→hardware, ports→package_manager,
+  wayland-portal→desktop_portal, udevd→device_manager, etc.).
+- 8 checkout-less placeholder declarations (ags, analyzer, anchor, cset,
+  sons-of-forest, tempo, vit, antil) got engine=component/category=Components
+  plus honest `note = "Registry placeholder declaration; implementation
+  pending."`
+- make verify: 29 pass / 2 warn / 0 fail. Pushed.
+
+Concurrency note: a parallel agent session is landing real implementations
+fleet-wide (~96 repos in 4h incl. SigmaOS-array mdadm RAID inventory,
+which superseded my generic SigmaArray — better domain fit). Remaining
+scaffold grep now shows ~24 generic-named repos, several already real
+(aks, platform, site, ports, eda, craft, email have domain impls).
