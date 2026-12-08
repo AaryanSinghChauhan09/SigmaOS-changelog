@@ -1164,3 +1164,8 @@ Existing repo extended: `SigmaOS-init` gained `invoke-rc` subcommand — LSB ini
 Registry: 8 new `[[component]]` entries appended to `COMPONENTS.toml` + `COMPONENTS-ACTIVE.toml`; stale `SigmaOS-logging` consolidated/archived entry corrected (repo is live). `make verify`: 31 checks, 29 pass, 2 pre-existing warns (uncloned SigmaOS-installer/hub), 0 fail.
 
 Remaining Debian-essential gaps for next batch: man-db, bc/dc, sed subset, dialog/whiptail, dnsutils/whois/mtr wrappers, debconf, debootstrap, needrestart.
+
+## 2026-12-08 — SigmaOS-bc shipped
+
+- New repo SigmaOS-bc: arbitrary-precision calculator. bc interpreter (vars, arrays, functions, control flow, GNU ibase/obase radix semantics, -l math lib verified to 20 digits vs GNU bc) + dc stack language (k/i/o scale+radix, full command set). Runtime errors continue per GNU. 10 tests, clippy/fmt clean.
+- Earlier: SigmaOS-sed (BRE/ERE stream editor, GNU-differential tested), SigmaOS-man-db, SigmaOS-awk registered+pushed.
