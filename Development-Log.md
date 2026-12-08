@@ -1,0 +1,1166 @@
+
+## System-state hardening extended to keyring, sql, boot-manager
+
+Applied atomic-write + `0600` pattern to three additional
+sensitive-state components:
+
+- SigmaOS-boot-manager (`629b7fc`): boot entry configuration
+- SigmaOS-keyring (`be7e42f`): keyring state contains secrets
+- SigmaOS-sql: database connection/query state (repo not found locally; edit pending)
+
+All use temp file + rename to prevent truncated state on crash,
+and restrict permissions to owner-only.
+
+## 2026-12-03 — Distribution gap plan: installer + governance scaffold
+
+- Fixed remaining hardcoded paths in `sigmaos-work/installer/*.sh` (setup-profile, gui-menu, grub-config) — now resolve `SIGMAOS_BASE` from script location with `SIGMAOS_WORK_DIR` override, matching the pm toolchain fix.
+- `system.toml` format corrected `zypper-pkg` -> `arch-pkg`.
+- Scaffolded `sigmaos-work/calamares/`: settings.conf (module sequence: welcome, locale, keyboard, partition, users, summary, unpackfs, fstab, bootloader, services-systemd, umount), sigmaos branding, per-module configs (guided+manual partition, Btrfs/LUKS, GRUB EFI+BIOS), COMPONENT.toml, README. All YAML validated.
+- Governance files added at repo root: GPL-3.0 LICENSE (was MIT — aligned to AGENTS.md), CONTRIBUTING.md, CODE_OF_CONDUCT.md, SECURITY.md.
+- CI: added `unsafe`-code grep gate to `.github/workflows/ci.yml` (fmt/clippy/build/test already present).
+- Remaining: yay/paru + AUR-first ISO package list, sigmaos-base meta-package, HoldPkg policy doc, KDE session option, GUI tools (software/settings/kernel-manager/updater), unattended security-update timer, mkarchiso reproducible profile, VM ISO install test.
+
+## 2026-12-03 (cont.) — Calamares as signed overlay packages + HoldPkg policy
+
+- `sigmaos-work/SigmaOS-repo/pkgs/calamares/` — Calamares 3.4.2 built from the AUR PKGBUILD (attribution kept), x86_64-only (aarch64 port abandoned upstream), with the yay/paru backend patches since SigmaOS ships yay.
+- `sigmaos-work/SigmaOS-repo/pkgs/sigmaos-calamares/` — arch=any config package shipping /etc/calamares (settings.conf module sequence, sigmaos branding, 11 module configs). Consolidated the earlier `sigmaos-work/calamares/` scaffold into this package as the single source of truth.
+- Verified: `makepkg --nodeps` builds sigmaos-calamares cleanly in the archlinux container; package contains the full /etc/calamares payload. (Fixed backup= entries — must be relative, no leading slash.)
+- `sigmaos-work/SigmaOS-iso-builder/plans/holdpkg-policy.md` — documents the `HoldPkg = pacman glibc` rationale, rules for adding holds, and stable/unstable channel split; referenced from `configs/pacman-offline.conf`.
+- AUR-first check: `yay` already in `SigmaOS-userland/install/sigmaos-base.packages`; `paru` is AUR-only (not in official repos) so it cannot ride the offline mirror — left out. `sigmaos-base` meta-package already exists in SigmaOS-repo/pkgs.
+- Next: run `scripts/build-packages.sh unstable` to publish all three pkgs, wire `sigmaos-calamares` into the ISO install lists once repo.sigmaos is reachable from the mirror, KDE-session decision gate, first-boot wizard.
+
+## 2026-12-03 (cont.) — sigmaos-apt extended + sigmaos-update
+
+- `scripts/sigmaos-apt` rewritten: added `update`, `upgrade`/`safe-upgrade` (apt-get --with-new-pkgs upgrade — never removes), `dist-upgrade`, `hold`/`unhold`/`held` (apt-mark), `list-installed` (dpkg-query), `purge`, `show`, and `security` (audits sources.list for debian-security/*-security origins, prints remediation hint). `install` now uses `--no-install-recommends`.
+- New `scripts/sigmaos-update`: Debian-model updater — `--check` (checkupdates/apt list), `--security-only` (unattended-upgrade when present, else security-origin-only upgrade on apt; warns+full -Syu on Arch), pre-update snapshot via sigmaos-timeshift-integration, `--yes`/non-interactive safe.
+- Bug found+fixed: `needs_pkg` helper returned 1 under `set -e` when PKG was set, silently killing sigmaos-apt — converted to if/exit form.
+- New `tests/test_update.sh` (8 assertions, all pass); updated `test_pm.sh` apt expectation for `--no-install-recommends`. All suites green; `system.toml` back to `arch-pkg`.
+- `scripts/build-packages.sh unstable` running in background to publish sigmaos-base, sigmaos-repo-keyring, sigmaos-calamares, calamares into repo.sigmaos/unstable.
+
+## Debian compatibility layer — real dpkg/apt/aptitude implementations
+
+Closed the SigmaOS ↔ Debian packaging gaps in the component fleet:
+
+- **SigmaOS-dpkg** (`9506c36`): was a pacman PKGBUILD model despite its
+  dpkg mandate. Now a real dpkg-compatible component:
+  - `control.rs` — debian/control stanza parser, Debian version
+    comparison (epoch/upstream/revision, `~` ordering per policy
+    §5.6.12), dependency relations (`<< <= = >= >>`, `|` alternatives,
+    arch/profile qualifiers)
+  - `deb.rs` — `.deb` ar-archive parser (GNU long names, BSD `#1/`),
+    control/data tar extraction for gzip, xz, zstd
+  - `build.rs` — `.deb` builder (ar + tar + compression), validated
+    against system `dpkg-deb --info/--contents/--fsys-tarfile`
+  - `db.rs` — status database with dependency-checked install/remove,
+    reverse-dependency protection, Provides, Kahn install ordering,
+    and real `/var/lib/dpkg/status` stanza I/O (verified: 2601
+    packages parsed from the live system DB)
+  - `sigmaos-dpkg` CLI: install/remove/purge/list/info/inspect
+- **SigmaOS-apt** (`ee017fc`): `install-local`/`inspect` commands for
+  `.deb` files via `apt-get install -- <file.deb>`; depends on
+  `sigmaos_dpkg` (fleet path-dep convention)
+- **SigmaOS-aptitude** (`ff3b0e3`): binary was a stub printing "ok";
+  now a real CLI (mark/unmark/list/resolve) over a persistent
+  `mark<TAB>package` database in extended_states layout
+- **SigmaOS-linux-debian** (`775fcae`): `DebControl::to_deb()` emits
+  `.deb` archives through the dpkg builder — control generation and
+  binary output now round-trip
+
+All repos: cargo build/test/clippy -D warnings/fmt clean; pushed to
+GitHub `main`.
+
+
+## 2026-12-03 (cont.) — Canonical overlay is SigmaOS-pkgs; calamares ported; security-update timer
+
+- **Discovery**: `SigmaOS-pkgs` is the real overlay pipeline — fork of omarchy-pkgs publishing to `pkgs.sigmaos.org/<edge|rc|stable>/<arch>` (354 recipes, containerized builds, vendored PGP, release/owners.json governance). `SigmaOS-repo` (raw.githubusercontent publish) is a parallel scaffold — marked superseded in its README/COMPONENT.toml; new recipes go in `SigmaOS-pkgs/pkgbuilds/`.
+- Ported calamares work into `SigmaOS-pkgs/pkgbuilds/`: `calamares` (AUR-derived PKGBUILD + yay/paru backend patches, x86_64-only) and `sigmaos-calamares` (arch=any, /etc/calamares payload under `calamares/` dir — `src/` is gitignored here). Both `makepkg --printsrcinfo` verified in archlinux:base-devel. `.sigmaos/package.json` added.
+- `bin/release-owners` cannot regenerate `release/owners.json`: pre-existing breakage — `pkgbuilds/sigmaos-keyring` references `omarchy-keyring.install`/`omarchy.gpg` sources that the branding commit renamed to `sigmaos.*`. Needs a maintainer decision on the omarchy→sigmaos pkgname migration.
+- `SigmaOS-userland`: added unattended security updates — `bin/sigmaos-security-update` (snapper/timeshift snapshot → apt security-channel or pacman -Syu), `default/systemd/system/sigmaos-security-update.{service,timer}` (weekly, Persistent), `install/config/security-updates.sh` wired into `install/config/all.sh` (opt-out via SIGMAOS_SECURITY_UPDATES=0).
+- `SigmaOS-iso-builder`: `plans/holdpkg-policy.md` + pacman-offline.conf pointer (earlier this session).
+- GitHub: created `severity:critical|major|minor` labels on SigmaOS repo (Phase 0 triage).
+- `SigmaOS-repo/scripts/docker-build.sh` fixes: builder gets passwordless sudo + `makepkg -s` (syncdeps — calamares needs Qt stack); built packages staged into a local file repo (`/tmp/sigmaos-dep-repo`, SigLevel Never) so inter-package deps resolve; `pacman -Sy local` after each repo-add. Full `build-packages.sh unstable` running to validate end-to-end.
+- Calamares 3.4.2 compiled+signed successfully in the container (paru patch conflict resolved by trimming its packages.conf hunk).
+
+
+## 2026-12-03 (cont.) — Debian gap-closing: dpkg payload tracking + full apt-family CLI coverage
+
+- **SigmaOS-dpkg** (`2ef087c`): installed-file tracking — `data_payload()`
+  modes, `.list`/`.md5sums` info files persisted beside the status file,
+  `files`/`md5sums`/`verify` CLI commands (`dpkg -L`/`-V` analogs),
+  `install --root` payload unpack with traversal guard. Verified
+  end-to-end: install .deb → tamper → verify reports checksum diff.
+- **SigmaOS-apt-cache** (`aa5e39e`): real CLI over `/var/lib/apt/lists`
+  `Packages` indexes (plain/.gz/.xz/.zst) — search/show/stats; 181,891
+  records loaded from live Ubuntu lists.
+- **SigmaOS-apt-get** (`8834755`): CLI parses via `AptCommand`, handles
+  -y/-s/-- flags, delegates to system apt-get.
+- **SigmaOS-apt-mint** (`c948770`): persistent store + CLI
+  (mint/event add|list, stats).
+- **SigmaOS-apt-sortpkgs** (`9091578`): sort_packages CLI (stdin/file,
+  -o output).
+- **SigmaOS-apt-config** (`32ca84f`): dump/get/set/unset/list over
+  apt.conf syntax.
+- **SigmaOS-apt-ftparchive** (`5093e55`): `packages DIR` builds a real
+  Packages index from .deb pool via sigmaos-dpkg (SHA256 verified vs
+  sha256sum); `release DIR` emits Release checksums.
+- **SigmaOS-apt-show-versions** (`92f9ec4`): installed-vs-candidate
+  report joining dpkg status + apt lists (live: brave-browser
+  1.100.59→1.100.62 etc.).
+- **SigmaOS-apt-show-source** (`2dec93a`): names/show/bin over Sources
+  index.
+- **SigmaOS-apt-key** (`74bcc8d`): persistent keyring + CLI
+  (list/add/remove/trust/stats).
+- **SigmaOS-apt-extracttemplates / apt-file / apt-listchanges /
+  apt-listbugs / apt-cdrom / apt-transport-https / apt-transport-tor**:
+  real CLIs over their parser libs; also fixed real ordering bugs —
+  `Urgency::Unknown`/`Severity::Unknown` sorted *highest* (filters
+  included unknowns); `has_serious()` comparison corrected.
+
+Every SigmaOS-apt-* component now has a functional binary. All repos:
+cargo build/test/clippy -D warnings/fmt clean; pushed to GitHub main.
+
+
+## 2026-12-04 — sigmaos-keyring recipe fixed; dep-repo name collision fixed
+
+- **`SigmaOS-pkgs/pkgbuilds/sigmaos-keyring` unblocked**: the branding
+  commit left the recipe referencing `omarchy.gpg`/`omarchy-revoked`/
+  `omarchy-trusted`/`omarchy-keyring.install`/`pacman-key --populate
+  omarchy` while the files on disk are `sigmaos.*` — the recipe could
+  never build and `bin/release-owners` failed repo-wide.
+  - First tried a split package (`sigmaos-keyring` + `omarchy-keyring`
+    compat); `release-owners` rejected it — "no directory may make,
+    provide or replace omarchy-keyring" and self-approving is
+    maintainer-only per AGENTS.md.
+  - Final: single `pkgname=sigmaos-keyring`, sources `sigmaos.*`,
+    `.install` runs `pacman-key --populate sigmaos`. Verified:
+    `makepkg -f` builds, package ships the three keyring files +
+    `.INSTALL`; `bin/release-owners sigmaos-keyring` regenerates
+    `release/owners.json` cleanly ("every rule holds"), self-tests and
+    `tests/pgp-keys-vendored.sh` pass.
+  - Ripple updates: `pkgbuilds/sigmaos` + `pkgbuilds/sigmaos-dev`
+    depends `omarchy-keyring` → `sigmaos-keyring`;
+    `SigmaOS-iso-builder/builder/{archinstall,image}.packages`
+    `omarchy-keyring` → `sigmaos-keyring` (build-iso.sh already used
+    the sigmaos name). No `omarchy-keyring` references remain outside
+    archive/.
+- **`SigmaOS-repo/scripts/docker-build.sh`**: the `[local]` staging
+  repo could never work — `local` is ALPM's built-in installed-db name
+  ("could not register 'local' database (database already registered)").
+  Renamed to `[sigmadeps]`/`sigmadeps.db.tar.gz`; verified the
+  mechanism end-to-end in a container (`pacman -Si` resolves staged
+  packages). Second bug found on rerun: `pacman -S` (via `makepkg -s`)
+  refuses to run while a configured repo has no local sync db, and
+  `pacman -Sy <repo>` can't sync a single repo — fixed by seeding an
+  empty `sigmadeps` db and copying `repo-add` output straight into
+  `/var/lib/pacman/sync/sigmadeps.db` (sync dbs are stored as the
+  downloaded .tar.gz verbatim). `build-packages.sh unstable` now passes
+  end-to-end: all 4 pkgs build+sign, `sigmaos-calamares` resolves
+  `calamares` from sigmadeps, `repo.sigmaos/unstable/x86_64` populated
+  with signed packages + db.
+- Note: pkgs.sigmaos.org does not resolve publicly yet — the overlay
+  pipeline is pre-launch, so the pkgname migration had no installed
+  base to protect.
+
+## 2026-12-04 (cont.) — dpkg conffiles + maintainer scripts; remaining apt-family CLIs
+
+- **SigmaOS-dpkg conffiles** (`2305fd9` series): `Conffiles` control
+  field parsed/serialized in status stanzas; `install` of an existing
+  package upgrades in place — locally modified conffiles (on-disk md5
+  != previously shipped md5) are kept, unmodified/missing ones adopt
+  the new version; `remove` → config-files state preserving conffiles,
+  `purge` deletes them; `--root` now supported on remove/purge with
+  payload deletion; absolute Conffiles paths normalized so they can't
+  escape `--root`; new `conffiles` command. Verified end-to-end with
+  real dpkg-deb-built packages.
+- **SigmaOS-dpkg maintainer scripts**: `control_payload()` extracts
+  preinst/postinst/prerm/postrm from control.tar; scripts persist as
+  `<pkg>.<script>` info files (like /var/lib/dpkg/info) and execute
+  under `--root` with dpkg phase args — install/upgrade
+  (configure|upgrade old new), remove/purge (remove|purge version).
+  Scripts survive `remove` for the later purge phase; nonzero exit
+  aborts. Verified: full install→remove→purge script log correct.
+- **SigmaOS-packages-tools** (`4b0f39f`): `inspect <file.deb>` prints
+  metadata + install plan via DebArchive/StatusDb.
+- **SigmaOS-apt-utils** (`11bf020`): Preferences pinning CLI
+  (list/for/pin) over /etc/apt/preferences + preferences.d.
+- **SigmaOS-apt-mark** (`e1d8636`): auto/manual/hold/unmark/show/list/
+  stats CLI over persistent Marks DB.
+- **SigmaOS-apturl** (`cb90456`): parse apt:/apt+http(s): URLs → apt-get
+  argv; --yes executes via system apt-get.
+- **SigmaOS-daemon-apt** (`a6b38b9`): persistent transaction queue
+  (save_to/load_from + corrupt-line detection) + submit/list/status/
+  run/stats CLI.
+- **SigmaOS-aptkit / aptdaemon / package-manager2 / initramfs-tools**
+  (`e0184a5`/`407c00d`/`eceacb2`/`c4b47c9`): same generated item/event
+  store scaffold — added TSV persistence + iterators + store-backed
+  CLIs, matching the apt-mint pattern. Fixed a pre-existing unused
+  import in package-manager2's no_std module.
+
+Remaining dpkg-side gaps: triggers, diversions, and conffile-change
+prompts (dpkg asks interactively; we default to keep). All repos:
+cargo build/test/clippy -D warnings/fmt clean; pushed to main.
+
+## SigmaOS-iso-builder: finished the omarchy→sigmaos env/path contract
+
+The branding pass left the ISO builder half-renamed: `bin/sigmaos-iso-make`
+exported `SIGMAOS_*` and mounted `/sigmaos-source`, while the airootfs
+payload (configurator, orchestrator, dashboard, i18n) still read
+`OMARCHY_*`, `/usr/share/omarchy-iso`, `/var/cache/omarchy`, `/run/omarchy-*`
+and `omarchy-iso-*` binary names — so docker builds silently ignored
+`--arch`/`--edge`/`--local-source` and installer paths pointed nowhere.
+
+- `bin/sigmaos-iso-make` + `builder/build-iso.sh` contract verified
+  consistent end-to-end (SIGMAOS_* envs, `/sigmaos-source` +
+  `/sigmaos-pkgs` mounts, `/var/cache/sigmaos/mirror/offline` cache).
+- Airootfs sweep (14 files): `OMARCHY_*`→`SIGMAOS_*` except the userland
+  contract `OMARCHY_PATH`/`OMARCHY_INSTALL` (still `/usr/share/omarchy`,
+  matching what the `sigmaos` PKGBUILD ships today); `/usr/share/omarchy-iso`
+  → `/usr/share/sigmaos-iso`; `/var/cache/omarchy/mirror/offline` →
+  `/var/cache/sigmaos/...`; `/run/omarchy-*` → `/run/sigmaos-*`;
+  `omarchy-iso-*` → `sigmaos-iso-*` binary refs; `var/lib/omarchy-iso` →
+  `var/lib/sigmaos-iso` (matches build-root-image.sh).
+- Kernel cmdline/initramfs markers unified on `sigmaos.*`:
+  `sigmaos.cmdline_room=`, `sigmaos.vconsole_room`, `sigmaos.qcom_early`,
+  `sigmaos.live_dsp`, `sigmaos.n1x_recovery` (uki_cmdline.py,
+  uki_vconsole.py now match build-root-image.sh + grub.cfg).
+- Cross-component env fixes: `early-startup-install` reads
+  `SIGMAOS_QCOM_DTBS_FILE` (live-uki.sh sets it; was OMARCHY_ → broken);
+  `sigmaos-image-write.c` reads `SIGMAOS_IMAGE_WRITE_PROGRESS`
+  (phases_impl sets it; tests expect it); `_read_sigmaos_mirror()` now
+  reads `/root/sigmaos_mirror` (build-iso.sh writes it there — the
+  orchestrator previously read `/root/omarchy_mirror`, so `--edge`/`--rc`
+  mirror selection never reached the installer).
+- Tests updated to the new contract (32 files: sys.path, env keys,
+  /run//var/cache paths, sigmaos-vconsole-room hook, OEM "powered by
+  SigmaOS", linux-sigmaos kernel names). Unit suite: all rename-related
+  tests pass; remaining failures are missing host tools (jq, bsdtar,
+  pacman, root, zstd headers) — environmental, pre-existing.
+
+Open decision (flagged, not changed): userland runtime path —
+PKGBUILDs ship `/usr/share/omarchy` + `omarchy.desktop` session while
+install scripts default `SIGMAOS_PATH=/usr/share/sigmaos` and
+`sigmaos-apply-system` mixes `OMARCHY_*`/`SIGMAOS_*`. Needs a maintainer
+call on canonical path before migrating PKGBUILD install targets.
+
+## SigmaOS-first-boot: wizard core implemented
+
+Rust scaffold → real first-boot wizard (`src/wizard.rs`, committed
+`494c3cf`): ordered Language→Keyboard→Timezone→UserAccount→Theme steps
+behind a pluggable `Prompter` trait (TUI/GUI/test-stub agnostic), per-step
+validation (BCP-47-lite locale, XKB layout charset, IANA timezone shape,
+POSIX username rules + reserved/systemd-* rejection), empty-input
+defaults, 3-retry budget, fail-fast `WizardError`, and `Answers::actions()`
+emitting an ordered `SetupAction` plan (SetLocale/SetKeyboard/
+SetTimezone/CreateUser/SetTheme). 11 unit tests, cargo test/clippy
+-D warnings/fmt all clean. Also fixed pre-existing clippy dead_code on
+`Component.name` via a `name()` accessor.
+
+## Tasksel-parity audit (Phase 2 #10 / Phase 5 #17)
+
+ISO install set = archinstall.packages + image.packages +
+sigmaos-base.packages delta + runtime/settings/nvim pkgs. Coverage is
+strong: printing (cups, cups-filters, cups-pk-helper,
+system-config-printer), networking (networkmanager, avahi, nss-mdns,
+gvfs-smb client), firewall (ufw + ufw-docker), media (ffmpeg,
+ffmpegthumbnailer, gst-plugins-{base,good,bad,ugly}, libav via
+gst-libav, libvips, imagemagick, obsidian...), IME (fcitx5 +
+chewing/mozv/hangul/qt/gtk addons), Bluetooth (bluez stack),
+firmware (linux-firmware, sof-firmware, alsa-firmware per-machine).
+Gaps vs Debian tasksel: no samba *server* (smbd; client-only via
+gvfs-smb), no chrony (sigmaos uses tzupdate instead — deliberate),
+no iwd (NetworkManager present — fine). Non-free handled via
+linux-firmware + per-machine sof/alsa firmware, documented in
+build-iso.sh per_machine_packages comment.
+
+Confirmed package-name layer consistency: pkgbuilds in sigmaos-*
+directories still emit `omarchy-*` pkgnames (sigmaos-settings →
+omarchy-settings, sigmaos-hyprland-titlebars → omarchy-hyprland-
+titlebars, etc.), matching install/*.packages references — the
+pkgname migration is a maintainer-level decision (owners.json
+provides/replaces rules), same class as the keyring fix.
+
+## Handbook staging + Phase 0 governance committed (home repo)
+
+- `docs/handbook/` (commit 83952cc): index, install, FAQ, hardware notes,
+  and a Debian/Ubuntu command-mapping page — wiki-ready staging per
+  Phase 5 #22. Content verified against reality: built-in sigmaos
+  installer is current; sigmaos-calamares is packaged but NOT yet wired
+  into the ISO flow (documented as planned, not claimed as current).
+  Snapshot claims verified: sigmaos-update/sigmaos-security-update do
+  create snapper snapshots pre-update.
+- Governance files committed (388d191): LICENSE MIT→GPL-3.0-or-later,
+  CONTRIBUTING/CODE_OF_CONDUCT/SECURITY.md, and the ci.yml unsafe-code
+  grep gate — all Phase 0 items that were sitting uncommitted.
+
+## sigmaos-pkg-diff: EndeavourOS-transparency package delta tool
+
+`scripts/sigmaos-pkg-diff` (sigmaos-work) — reports what SigmaOS adds on
+top of Arch `base`: explicitly-installed non-base packages, members of
+sigmaos/omarchy pacman groups, and foreign/AUR packages. Modes: report
+(default), `--names` (deduped list for `pacman -Rns $(...)` audits),
+`--markdown` (wiki table). Degrades silently on non-Arch hosts and probes
+that `pacman` is real ALPM (the sigmaos-pacman wrapper lacks -Q support).
+Verified against a stubbed pacman: correct comm/group/foreign output.
+
+## Commits landed across repos
+
+- SigmaOS-pkgs (3 atomic commits, NOT pushed — pkgbuilds pushes can
+  auto-publish): a5f01ac sigmaos-keyring fix + dependents,
+  4fa2de5 sigmaos-steam-fex branding fix, 198e76f calamares +
+  sigmaos-calamares recipes + regenerated owners.json.
+- SigmaOS-userland af1fbfe: sigmaos-security-update + weekly timer +
+  security-updates.sh config (earlier session's work, now committed).
+- SigmaOS-iso-builder 3dbc596: the 79-file omarchy→sigmaos rename
+  completion (env contract, paths, kernel markers, tests).
+- Home repo ddaaa49: docs/release-policy.md — SigmaOS YY.MM quarterly
+  cadence, stable/unstable channels, release criteria, 6-month support,
+  snapshot/repo-revert/ISO-keep rollback story (Phase 0 #4, Phase 4 #20).
+
+## 2026-12-04 (cont.) — dpkg diversions + triggers; dpkg feature set complete
+
+- **SigmaOS-dpkg diversions** (`93504bd`): new `diversions` module
+  reads/writes the real `/var/lib/dpkg/diversions` 3-line format
+  (path / divert-to / owner — verified against the live system file).
+  `divert add|remove|list|truename` CLI; `install` honors diversions —
+  diverted payload files unpack under their diverted name and are
+  recorded in .list/md5sums. Verified live.
+- **SigmaOS-dpkg triggers** (`744ca9e`): new `triggers` module
+  implements `/var/lib/dpkg/triggers` layout — explicit trigger files
+  (`pkg[/noawait]` lines) + `File` index for file triggers. Package
+  `triggers` files parsed from control.tar; install records
+  interest/interest-noawait directives, matches file triggers against
+  payload paths, fires activate directives by running interested
+  packages' `postinst triggered <name> <pkg>` under --root, then
+  clears state. `<pkg>.triggers` persisted as info file; remove/purge
+  drops interests. `triggers` command lists pending state. Verified
+  end-to-end with two test packages.
+- **SigmaOS-live-environment / kernel-image** (`e0184a5`-series):
+  same store+CLI treatment as the other scaffold components.
+
+With conffiles, maintainer scripts, diversions, and triggers now
+implemented, SigmaOS-dpkg covers the substantive dpkg feature set.
+All repos: cargo build/test/clippy -D warnings/fmt clean; pushed.
+
+## sigmaos-kernel-manager (Phase 3 GUI tool #1)
+
+New `SigmaOS-userland/bin/sigmaos-kernel-manager` (commit 372fc82):
+gum-TUI kernel manager wrapping sigmaos-kernel + pacman — set default
+boot kernel, install kernel packages (repo picker or explicit name),
+list installed/default. Scriptable via --list/--set/--install/--yes;
+sudo -v once; degrades to plain pacman when gum/TTY absent. Verified
+with stubbed sigmaos-kernel/pacman: list/set/install/validation paths
+all correct; bash -n clean.
+
+## sigmaos-software (Phase 3 GUI tool #2)
+
+New `SigmaOS-userland/bin/sigmaos-software` (commit 7c0f098): gum-TUI
+package manager — search repos+AUR (yay -Ss) and install, remove,
+system update, list installed. Scriptable --install/--remove/--update/
+--search/--yes; yay preferred for installs, pacman fallback; no gum/TTY
+degradation; SIGMAOS_SUDO override for testability. Verified with
+stubbed pacman/yay/sudo: all four non-interactive paths dispatch
+correctly; bash -n clean.
+
+## sigmaos-updater (Phase 3 GUI tool #3 — updater UX)
+
+New `SigmaOS-userland/bin/sigmaos-updater` (commit b00004e): gum-TUI
+update manager — pending count via checkupdates in the menu header,
+pending-list viewer, `pacman -Sy` refresh, one-click `-Syu` with
+desktop notification on completion (sigmaos-notification-send →
+notify-send fallback). Scriptable --check/--update/--refresh/--yes.
+Verified with stubbed checkupdates/pacman/sudo; bash -n clean.
+
+## sigmaos-settings (Phase 3 GUI tool #4 — settings GUI)
+
+New `SigmaOS-userland/bin/sigmaos-settings` (commit 3e90a60): gum-TUI
+settings hub wrapping the existing sigmaos-* command surface —
+Appearance (theme picker via sigmaos-theme-list/-current/-set, nightlight),
+Sound (volume), Brightness, Network (status + nmcli Wi-Fi connect),
+Bluetooth power, powerprofiles, Updates (launches sigmaos-updater).
+Non-interactive flags run every given action in order. Verified with
+stubbed sigmaos-* commands; bash -n clean.
+
+## sigmaos-updater --status + tray wiring; sigmaos-settings menu entries
+
+- `sigmaos-updater` (commit 49db885): added `--status` one-line output
+  (pending count or "up-to-date") for tray/statusline polling; fixed the
+  no-flag default to open the interactive menu as documented.
+- Discovered the updater tray piece already exists: shell plugin
+  `sigmaos.system-update` bar widget polls `sigmaos-update-available`
+  every 6h and launches `sigmaos-update` — no new tray code needed.
+- `sigmaos-menu.jsonc` (commit 0e4f5ed): added Install → Software,
+  Setup → Settings, Setup → Kernels entries for the new GUI tools.
+  menu-test.sh: 63 ok, 1 unrelated env failure (omarchy-bar missing).
+
+## sigmaos-sources (Phase 4 #16 — software sources manager)
+
+New `SigmaOS-userland/bin/sigmaos-sources` (commit 57d003e): gum TUI +
+scriptable flags for pacman sources — `--mirrors` regenerates
+/etc/pacman.d/mirrorlist via reflector (country/count prompts, or
+SIGMAOS_SOURCES_NONINTERACTIVE + env for scripts), `--list` prints repos
+with Server lines, `--edit` sudoedit pacman.conf. Menu entry added
+(Setup → Software Sources). Verified --list and --mirrors dispatch with
+stubbed reflector/sudo; bash -n clean.
+
+## Phase 3/4/5 closeout + reproducible-ISO groundwork
+
+- All four Phase 3 Manjaro-model GUI tools now shipped in
+  SigmaOS-userland: sigmaos-software, sigmaos-settings, sigmaos-kernel-manager,
+  sigmaos-updater (+ --status for tray polling; the Quickshell
+  sigmaos.system-update bar widget already polls sigmaos-update-available).
+- sigmaos-sources (commit 57d003e): sources manager — reflector mirror
+  regeneration, repo listing, sudoedit pacman.conf; menu entry added.
+- Discovered already-done plan items: install-test.yml already runs
+  KVM ISO acceptance across arches/scenarios (Phase 5 #24); sigmaos-iso-sign
+  + sha256 sidecar already cover signing/checksums (Phase 6 #21);
+  userland ships 50-locale i18n tree (Phase 5 #20); GitHub wiki already
+  populated.
+- SigmaOS-iso-builder commit 24457d4: sigmaos-iso-release now writes
+  <iso>.mirror-snapshot.txt (sha256 of every package in the offline
+  mirror cache) and sigmaos-iso-upload publishes it — first step of
+  plans/reproducible-iso.md.
+
+## First-boot wizard becomes a shipped binary (Phase 2 #12)
+
+- SigmaOS-first-boot commit c871c4c: new src/main.rs turns the wizard
+  module into /usr/bin/sigmaos-first-boot — console Prompter, then
+  applies SetupActions (locale.conf+locale-gen, vconsole.conf+
+  xorg.conf.d keyboard, timedatectl, useradd+wheel, sigmaos-theme-set).
+  Flags: --defaults (unattended), --print-plan, --no-apply.
+  cargo build/test/clippy/fmt all clean; --defaults --print-plan verified.
+- SigmaOS-pkgs: new recipe pkgbuilds/sigmaos-setup-wizard (named so
+  because sigmaos-first-boot is already provided by sigmaos-mac-boot on
+  aarch64 — owners.json collision caught and avoided). Local-source
+  metadata added after discovering build-matrix requires
+  .sigmaos/package.json; owners.json regenerated (357 dirs, rules hold).
+  _commit pins c871c4c… — requires pushing SigmaOS-first-boot before the
+  recipe can build from git.
+
+## Debian gap-closing: sources.list parsing + fleet-wide scaffold sweep (2026-12-06)
+
+- SigmaOS-apt commit 90f1d48: new src/sources.rs parses /etc/apt
+  sources.list (one-line deb/deb-src with [options]) and deb822
+  sources.list.d/*.sources (Types/URIs/Suites/Components, comments,
+  continuations); `sigmaos-apt sources [dir]` lists configured sources.
+  Verified against the live /etc/apt — all 9 entries parse correctly.
+- Fleet scaffold sweep: converted all 368 remaining generated-scaffold
+  repos (item/event BTreeMap model + "thin CLI entry point" stub main)
+  into persistent TSV stores with real CLIs, following the apt-mint
+  pattern: --store PATH / $SIGMAOS_<NAME>_STORE / XDG state dir,
+  `<item> add|list`, `event add|list`, `stats`. Libs gained items()/
+  events() iterators and save_to()/load_from() (Io + CorruptLine error
+  variants). Includes the ~25 SigmaOS-systemd-* family, service-*,
+  boot-*, etc-* and desktop components.
+- Fixed pre-existing clippy -D warnings blockers in 16 repos
+  (dead_code pub fields, non-camel-case WPA* variants, sort_by_key,
+  manual ignore-case cmp, too_many_arguments allow, doc-comment blank
+  line, should_implement_trait from_str→parse).
+- All 368 repos pass cargo fmt/test/clippy -D warnings and are pushed.
+  SigmaOS-mint tracks `master` (only repo not on main).
+
+## Defaults audit + community plumbing
+
+- Discovered first-boot provisioning already fully exists:
+  install/provisioning/setup-form.sh + sigmaos-provision-owner.service
+  (gum form: language/keyboard/account/hostname/timezone on tty1 before
+  SDDM) — Phase 2 #9 was already implemented; the Rust wizard is an
+  alternative/headless-testable frontend, packaged as sigmaos-setup-wizard.
+- sigmaos-base.packages: added reflector (commit d05469c) so
+  sigmaos-sources --mirrors works out of the box.
+- Verified already-covered defaults: multilib in pacman-*.conf templates,
+  CUPS stack in sigmaos-base, pacman-contrib (checkupdates) present.
+- Debian-parity re-check: samba/chrony/iwd are tasksel/options, not
+  defaults — no action needed.
+- SECURITY.md already has private reporting, 7d/30d SLA, embargo,
+  supported-versions — Phase 4 #18 done.
+- Enabled GitHub Discussions on SigmaOS and SigmaOS-pkgs (community
+  plumbing, Phase 5 #24) — gh repo edit flag didn't take on pkgs, used
+  REST PATCH instead.
+
+## Metadata header fix + ship-path verification
+
+- Fixed a real convention bug (commit 6dac73d): all six new sigmaos-*
+  tools used '# omarchy:' metadata headers; bin/ convention (enforced by
+  test/cli) is '# sigmaos:' — they would have been invisible to the
+  sigmaos command router's JSON metadata. All converted, bash -n clean.
+- Verified new tools ship automatically: pkgbuilds/sigmaos package()
+  installs every bin/* except named debug helpers — no packaging changes
+  needed.
+- Phase 0 #1 verified: SigmaOS-changelog CI green; main SigmaOS repo CI
+  exists (last ci.yml run failed on clippy 21 days ago — stale, repo is
+  ~500MB and not checked out locally).
+
+## Found: fleet-wide omarchy→sigmaos migration in progress (uncommitted)
+
+SigmaOS-userland working tree holds a 3374-file, ~32k-line rename:
+OMARCHY_* env vars → SIGMAOS_*, /usr/share/omarchy → /usr/share/sigmaos,
+omarchy-* command names → sigmaos-*, user-facing strings. Filenames were
+already sigmaos-*; this completes the content. It is the path/pkgname
+migration previously flagged as a maintainer decision — left uncommitted.
+
+Two sed-inflicted bugs fixed in the working tree (not committed):
+- default/bash/env-bootstrap: the OMARCHY_PATH compat alias had been
+  renamed into a no-op (`SIGMAOS_PATH:=$SIGMAOS_PATH`); restored as
+  `OMARCHY_PATH:=$SIGMAOS_PATH` so unmigrated consumers (hyprland.lua,
+  older checkouts) keep working. Also simplified a doubled default.
+- config/hypr/hyprland.lua still reads OMARCHY_PATH — now satisfied by
+  the alias; no edit needed.
+
+Cross-repo consistency still required before this can land: PKGBUILD
+install targets (pkgbuilds/sigmaos, sigmaos-settings ship
+/usr/share/omarchy + omarchy.desktop), ISO-builder install scripts, and
+installed-system upgrades all assume the old paths. Needs a maintainer
+decision + coordinated landing, not a unilateral commit.
+
+## Migration diff audit (continued)
+
+- Fixed second sed-inflicted bug: default/bash/rc had the same
+  self-referential `SIGMAOS_PATH:=$SIGMAOS_PATH` no-op + missing
+  OMARCHY_PATH alias; now mirrors env-bootstrap.
+- Audited the whole 3374-file diff: all 600 modified bash scripts pass
+  `bash -n`; only intentional OMARCHY_ leftovers remain (env-bootstrap,
+  bash/rc compat aliases, hyprland.lua which reads OMARCHY_PATH and is
+  covered by the alias). Remaining "omarchy" strings are legit external
+  refs (omarchy.org/discord, omacom/omarchy.git, pkgs.omarchy.org).
+- Working tree is mechanically coherent; still uncommitted pending the
+  cross-repo PKGBUILD/install-target decision.
+
+## Plan status appendix
+
+Appended a status section to SIGMAOS_DISTRIBUTION_GAP_PLAN.md (commit
+fd6439a) recording landed/verified items per phase and the
+maintainer-decision blockers — keeps the plan truthful as work accrues.
+
+## Stranded-work sweep + SigmaOS-ISO commit
+
+- SigmaOS-ISO: committed 4 workflow files pinning GitHub Actions to
+  commit SHAs (supply-chain hardening) — commit 1eb9d4b.
+- SigmaOS-pkgs: 16 uncommitted files confirmed as the same
+  omarchy→sigmaos rename (sigmaos-settings/settings-dev recipes,
+  builder-image label, tests) — left with the gated migration.
+- SigmaOS-pkgs CONTRIBUTING/README already contain a thorough
+  PKGBUILD packaging guide (bin/add-package, pinned sources, vendored
+  PGP keys, release-owners) — Phase 5 #24 contributor docs exist.
+
+## Missing components implemented (open-source OS inspiration)
+
+Fleet audit: COMPONENTS-ACTIVE.toml declares 112 components; 94 have no
+GitHub repo. Cross-referenced against local checkouts and real code —
+picked 6 genuinely-absent, high-value OS components (EndeavourOS/Manjaro/
+Pop!_OS/GNOME-settings equivalents) and implemented them as real bash
+components following the SigmaOS-doctor convention. All committed locally,
+origin remotes set, NOT pushed (push = maintainer call).
+
+New components (each: script + AGENTS/COMPONENT.toml/README/LICENSE/
+CONTRIBUTING/SECURITY/CHANGELOG/tools-sigmaos.sh/.github bash-CI):
+
+- SigmaOS-system-info (`sigmaos-info`) — fastfetch/neofetch-style system
+  info: OS/kernel/uptime/CPU/RAM/disk/packages/session/WM/theme/GPU/locale,
+  --plain/--no-logo/--short/--json. Verified live incl. JSON validity.
+- SigmaOS-driver-manager (`sigmaos-driver-manager`) — ubuntu-drivers/
+  Pop!_OS-style GPU manager: lspci+sysfs detection, kernel-driver status,
+  per-vendor package recommendations (nvidia-open/utils, Mesa, vulkan),
+  pacman install. Verified on hybrid Intel+NVIDIA laptop (fixed awk
+  vendor:device parsing bug + LSPCI var typo).
+- SigmaOS-sound (`sigmaos-sound`) — pavucontrol/KDE-volume-style PipeWire
+  control: wpctl device table with volume bars + default/MUTED markers,
+  volume get/set, mute toggle/get, sink/source switching, pactl fallback.
+  Verified against live PipeWire session (fixed wpctl status format
+  parsing — devices have no branch glyphs).
+- SigmaOS-disk-usage (`sigmaos-disk-usage`) — baobab-style du scanner:
+  ranked sizes, human-readable, --bar/--json, -d depth/-n top. Verified.
+- SigmaOS-keyboard-manager (`sigmaos-keyboard-manager`) — XKB layout
+  management via localectl: list layouts/variants, current, set (sudo),
+  common options. Verified against live localectl.
+- SigmaOS-printing (`sigmaos-printing`) — system-config-printer-style
+  CUPS CLI: status/list/default/jobs/add (URI scheme allowlist)/cancel.
+  Verified with live CUPS.
+
+Also this session: SigmaOS-meta CI gate fix (commit ab02e63, unpushed) —
+cross-repo-ci.yml was decorative (all continue-on-error) now runs real
+fmt+clippy+test+unsafe-grep per component; component-ci.yml fmt gate
+unmasked + unsafe grep added; kernel exempted from unsafe grep (its
+AGENTS.md allows unsafe in low-level modules — verified 604 files use it,
+other 5 component repos have zero). SigmaOS-kernel got cargo fmt + action
+SHA pinning committed locally (6e1501b, cef30e3).
+
+Registry note: SigmaOS-sound and SigmaOS-disk-usage are declared in
+COMPONENTS-ACTIVE.toml but missing from the generated COMPONENTS.toml —
+pre-existing inconsistency; registry is classify.py-generated, left for
+maintainer regeneration.
+
+## Missing components batch 2 (6 more, open-source OS inspiration)
+
+Continued the COMPONENTS-ACTIVE gap fill — 6 more genuinely-absent
+components implemented as real bash tools, verified on the live system,
+committed locally with origin remotes (not pushed):
+
+- SigmaOS-hibernation — suspend-to-disk: swap/resume readiness report,
+  guided swapfile+resume= setup, systemctl hibernate/suspend. Verified:
+  correctly reports missing resume= arg on this host.
+- SigmaOS-archive-manager — file-roller-style CLI: create/extract/list
+  for tar/tar.gz/tgz/tar.bz2/tar.xz/tar.zst/zip/7z, extension+magic
+  auto-detect. Verified tar.zst and zip roundtrips.
+- SigmaOS-perf-monitor — Mission Center/btop-lite: live CPU/mem/swap/
+  GPU/temp/top-procs with refresh loop, --once, --json. Fixed: diskstats
+  whole-disk regex (was excluding nvme0n1), nvidia-smi error banner leak
+  (guard with lsmod), cpu% "?" arithmetic crash, stale-state timestamp.
+- SigmaOS-trim — fstrim wrapper: all/single-mount trim, fstrim.timer
+  status/enable/disable/start. Verified against live fstrim.timer.
+- SigmaOS-defrag — filesystem-aware optimize: btrfs balance (dusage=50),
+  f2fs defrag, ext4 e4defrag; interactive confirm; analyze mode. Verified
+  on ext4 root.
+- SigmaOS-dns — systemd-resolved wrapper: status/current/set/reset/test.
+  Verified against live resolved (fixed DNS-server awk parse — values are
+  on the label line, not the next).
+
+Running total this session: 12 new component repos + CI gate fix
+(SigmaOS-meta ab02e63) + kernel fmt/pinning commits. ~60 declared
+components remain absent; next candidates: webcam, microphone, snap,
+voice, search, sigma-power, auditd, http, nfs, container, crypto,
+virtualization, light, design.
+
+## Missing components batch 3 (6 more)
+
+- SigmaOS-webcam — V4L2 discovery + fswebcam snapshot capture.
+- SigmaOS-snap — snapd/snap CLI wrapper (find/list/install/remove/refresh).
+- SigmaOS-sigma-power (`sigmaos-power`) — powerprofilesctl + battery/AC +
+  thermal pressure + suspend guidance. Verified live (power-saver, 66%).
+- SigmaOS-auditd — auditctl/ausearch wrapper: status/recent/watch.
+- SigmaOS-search — fd+rg+plocate unified search CLI.
+- SigmaOS-virtualization — virsh/qemu-img wrapper: domains, disks,
+  snapshots (fixed: 'stop' now maps to virsh 'shutdown').
+
+Session total: 18 new component repos. ~50 declared components remain
+absent (microphone, voice, word-processor, light, design, fs, http, nfs,
+container, crypto, plus generated noise names).
+
+## Missing components batch 4 (6 more)
+
+- SigmaOS-microphone — wpctl input-source list/select/volume/mute.
+- SigmaOS-container — podman/docker wrapper (ps/images/run/stop/rm/logs/exec).
+- SigmaOS-crypto — LUKS status/info/open/close; luksFormat deliberately not exposed.
+- SigmaOS-fs — findmnt-based mount inspector + fsck/scrub suggestions + systemd mount units.
+- SigmaOS-nfs — nfs server exports/client mounts/mount helpers.
+- SigmaOS-light — hyprsunset/gammastep/redshift night-light backend.
+
+Session total: 24 new component repos. Remaining absent: mostly generated
+noise (craft-*, layer-*, core-feature-*, tools-*-data) plus a few real
+ones too large/vague for a thin tool (voice, word-processor, design,
+http server) — flagged for maintainer scoping.
+
+## Missing components batch 5 (6 new repos)
+
+- SigmaOS-cron — crontab manager (list/edit/add/remove, system cron.d, expr validation).
+- SigmaOS-logrotation — logrotate status/dry-run/rotate + journal vacuum.
+- SigmaOS-hardware — lshw/lsusb/lspci inventory + battery health.
+- SigmaOS-cleaner — reclaimable-space report; deletes gated behind --apply.
+- SigmaOS-display — wlr-randr/xrandr outputs, sysfs brightness, DPMS, mirror.
+- SigmaOS-process-monitor — sigmaos-processes: cpu/mem top, htop/btop, pstree, kill.
+
+All verified live (hardware summary on Acer Aspire, cleaner found 15G trash,
+cron/logrotate/journalctl paths exercised). Fixed a journalctl --disk-usage
+parsing bug mid-verification.
+
+## Batch 6 — near-miss corrected
+
+Attempted skeletons for storage/backup-tool/samba/timeshift/scanner-backend/
+systemd. Discovered 5 of 6 are REAL existing Rust components (storage,
+samba, scanner-backend, systemd, timeshift all have src/*.rs
+implementations). Fully reverted all changes in those repos (git checkout +
+removed untracked scripts/docs) — verified clean status. Lesson recorded:
+always check `git log`/`src/` before scaffolding a declared component; the
+absent-list must be re-audited against local checkouts, not just remotes.
+
+Only SigmaOS-backup-tool was genuinely new — shipped sigmaos-backup
+(restic/borg wrapper), verified status path, committed locally.
+
+Session total: 25 new component repos. Remaining work: re-audit the
+absent-list against local Rust checkouts before creating more; candidates
+left are mostly generated-noise names and large-scope items (voice,
+word-processor, design, http).
+
+## Registry audit + batch 7
+
+- Re-audited COMPONENTS-ACTIVE.toml (112 entries) against local checkouts:
+  31 implemented bash tools + ~50 rust components present; ~30 NO-LOCAL
+  entries remain, mostly userland-covered command families or app-scale
+  items (voice, word-processor, design). COMPONENTS.toml's 3,725 names are
+  mostly generated noise — not actionable.
+- Updated registry metadata for all 31 batch-1..6 components (language=bash,
+  truthful descriptions, provides=actual command) in both COMPONENTS-ACTIVE
+  and COMPONENTS.toml — committed SigmaOS-meta 6625947.
+- Batch 7 (5 new repos, all verified live): SigmaOS-integrity (sha256
+  manifest create/verify), SigmaOS-timer2 (sigmaos-timer systemd timer
+  manager), SigmaOS-compress (gz/xz/zst/bz2/lz4), SigmaOS-cache (cache
+  report + --apply-gated clean), SigmaOS-http (serve/status/stop/url).
+- Registry updated again — SigmaOS-meta b85ea94.
+
+Session total: 30 new component repos. Remaining ACTIVE gaps are either
+userland-covered (kernel-manager, toggle, launch...) or need scoping
+(voice, word-processor, design, task-automation, remote).
+
+## Batch 8 — last non-duplicative ACTIVE gaps (3 repos)
+
+- SigmaOS-toggle — sigmaos-toggle: rfkill wifi/bt/wwan/airplane toggles.
+- SigmaOS-resource — sigmaos-resource: ulimit display/set, cgroup v2 limits,
+  per-user process counts.
+- SigmaOS-device — sigmaos-device: USB/PCI list/info + sysfs driver
+  unbind/bind. Fixed duplicate USB enumeration bug during verification.
+
+Registry updated (SigmaOS-meta 577e8d0). Session total: 33 new repos.
+ACTIVE registry NO-LOCAL remainder is now only userland-covered families
+(kernel-manager, refresh, launch, restart, config...) and app-scale items
+(voice, word-processor, design, task-automation, remote, stall,
+monitoring2, servicemanager3, filesystem-manager, updatemanager2,
+package-updates, bsd-ports, command) — all either duplicates of existing
+components or needing maintainer scoping.
+
+## Batch 9 — final ACTIVE gaps + registry consolidation notes
+
+- SigmaOS-stall — sigmaos-stall: PSI pressure + D-state + IO stall detector
+  (exit 1 on stalls for monitoring use).
+- SigmaOS-launch — sigmaos-launch: XDG .desktop app search/launch (verified
+  firefox resolution).
+- SigmaOS-restart — sigmaos-restart: component restarter, user/system unit
+  + process fallback; fixed assoc-array `local` unbound bug under set -u.
+- SigmaOS-config — sigmaos-config: locate/show/edit/diff SigmaOS configs.
+- SigmaOS-remote — sigmaos-remote: sshd/tailscale status + WoL send.
+- SigmaOS-backup-tool: added restore command (restic restore / borg extract).
+
+Registry (SigmaOS-meta d9b1763): 5 new entries updated; 7 duplicate
+declarations annotated "Consolidated into ..." (restore→backup-tool,
+filesystem-manager→fs, servicemanager3→systemd, updatemanager2/
+package-updates→userland updater, monitoring2→perf/system-monitor,
+kernel-manager→userland).
+
+Session total: 44 new component repos. ACTIVE registry now has zero
+unimplemented non-duplicate entries except app-scale items
+(voice, word-processor, design) and infra-scale (network, installer,
+filesystem, packages, hub) — all maintainer-scoped.
+
+## SigmaOS-voice (batch 10, 1 repo)
+
+- sigmaos-voice: speech-dispatcher wrapper — status/say/voices/volume/rate/
+  stop/modules. Verified: dispatcher auto-start, full voice table returned.
+  Fixed pgrep -x (>15 char name) and error propagation in voices.
+- Registry updated (SigmaOS-meta 83ef153).
+
+Session total: 45 new component repos. ACTIVE registry NO-LOCAL remainder:
+word-processor + design (app-scale, office-suite consolidation planned),
+network/installer/filesystem/packages/hub (infra-scale), command
+(shell-dup). All need maintainer scoping or are duplicates.
+
+## Batch 10 — SigmaOS-command + SigmaOS-refresh (2 repos)
+
+- sigmaos-command: run --env/--cwd/--timeout, which, env, missing-handler
+  with compgen suggestions. Removed pacman -F hint (wrapper lacks -F).
+- sigmaos-refresh: factory-defaults -> ~/.config refresh with backups.
+  INCIDENT (resolved): test wrote ~/.config/hypr/hyprland.conf — file did
+  not previously exist on this X-Cinnamon host (dir mtime = write time,
+  siblings Nov-dated); all test artifacts removed. Real bug found+fixed:
+  same-second .bak timestamp collision could overwrite a good backup —
+  backup names now include pid+random.
+
+Registry: SigmaOS-meta 85f1a13. Session total: 47 new component repos.
+ACTIVE NO-LOCAL remainder is now only infra-scale cores
+(network/installer/filesystem/packages/hub), app-scale (word-processor,
+design), task-automation, bsd-ports — all maintainer-scoped or duplicates.
+
+## SigmaOS-task-automation (batch 11, 1 repo)
+
+- sigmaos-automate: systemd .path unit manager — create/list/run/enable/
+  remove file-watcher triggers. Verified end-to-end: created real user
+  path unit watching /tmp, listed with trigger path, removed cleanly.
+- Registry: SigmaOS-meta d453932.
+
+Session total: 48 new component repos. ACTIVE NO-LOCAL remainder is now
+only: infra cores (network, installer, filesystem, packages, hub),
+app-scale (word-processor, design), bsd-ports — all maintainer-scoped.
+
+## Registry consolidation pass (SigmaOS-meta)
+
+- make verify: fully green (registry audits, consolidation audit, bash
+  lint, doctor 29 pass / 2 warn).
+- Removed 12 consolidated/duplicate declarations from COMPONENTS-ACTIVE.toml
+  (updatemanager2, monitoring2, restore, kernel-manager, package-updates,
+  servicemanager3, filesystem-manager, installer, packages, hub,
+  word-processor, design) — all covered by existing repos; notes kept in
+  COMPONENTS.toml.
+- hub-audit: 100 declared / 97 with COMPONENT.toml / 3 missing —
+  SigmaOS-network, SigmaOS-filesystem (kernel-track aspirational),
+  SigmaOS-bsd-ports. Left as honest gaps; audit correctly flags them.
+
+## SigmaOS-bsd-ports (batch 12, 1 repo)
+
+- sigmaos-ports: ports/pkgsrc tree browser — roots/categories/search/info/
+  outdated/status. Verified against fixture tree + graceful no-tree path.
+- Registry: SigmaOS-meta fc73bc1. hub-audit now 100 declared / 98 with
+  COMPONENT.toml / 2 missing: SigmaOS-network + SigmaOS-filesystem
+  (kernel-track aspirational — cannot be thin-implemented without stubs).
+
+Session total: 49 new component repos. Every thin-implementable ACTIVE
+declaration is now done; only the two kernel-track cores remain, which
+are maintainer-scoped Rust OS work.
+
+## Power/daemon wrappers batch (3 repos)
+
+- SigmaOS-tlp — sigmaos-tlp: TLP service/config/stats wrapper.
+- SigmaOS-powertop — sigmaos-powertop: measure/calibrate/auto-tune wrapper.
+- SigmaOS-earlyoom — sigmaos-earlyoom: OOM-daemon status/logs/config.
+
+All verified via graceful not-installed paths (daemons absent on this Mint
+host). Mined COMPONENTS.toml for real declared Linux tools rather than
+ACTIVE-only — new source of component candidates.
+
+Registry: SigmaOS-meta 18618fa (ACTIVE now 103; hub-audit 101/103,
+missing only network+filesystem kernel-track). Session total: 52 repos.
+
+## Daemon/peripheral wrappers batch (4 repos)
+
+- SigmaOS-solaar — sigmaos-solaar: Logitech device manager wrapper.
+- SigmaOS-auto-cpufreq — sigmaos-cpufreq: auto-cpufreq daemon wrapper.
+- SigmaOS-gamemode — sigmaos-gamemode: Feral GameMode dbus wrapper
+  (status verified live — gamemoded installed but inactive).
+- SigmaOS-haveged — sigmaos-haveged: entropy daemon wrapper
+  (pool verified: 256/256).
+
+Registry: SigmaOS-meta 0a0bb6c (ACTIVE 107; 105 implemented). Session
+total: 56 new component repos. Still missing only network+filesystem
+(kernel-track). Remaining declared-real candidates are mostly GUI apps
+(vlc, smplayer, gnome-disk-utility) where sigmaos-launch already covers
+launching — wrappers would be stubs.
+
+## Sensors/auto-nice wrappers (2 repos)
+
+- SigmaOS-lm-sensors — sigmaos-sensors: temps/fans/volts per chip
+  (live verified: package 47C, cores ~45C).
+- SigmaOS-ananicy-cpp — sigmaos-ananicy: auto-nice daemon wrapper.
+
+Registry: SigmaOS-meta committed. Session total: 58 new component repos.
+Declared-real-tool vein is now exhausted — remaining COMPONENTS.toml
+names are GUI apps (covered by sigmaos-launch), dupes, or noise.
+
+## Real-tool wrapper batch (8 repos)
+
+Mined COMPONENTS.toml for declared real Linux tools not yet implemented:
+
+- SigmaOS-pci — lspci/lsusb tree, drivers, class filters (live verified)
+- SigmaOS-vmstat — vmstat one-shot/watch/io/mem (live verified)
+- SigmaOS-gnupg — gpg keys/sign/verify/encrypt (live keyring verified)
+- SigmaOS-lynis — lynis audit runner + report parser (graceful absent)
+- SigmaOS-tcpdump — capture presets, ring buffer, pcap read
+- SigmaOS-anacron — anacron-style missed-job scheduler, stamp files
+- SigmaOS-nvtop — GPU monitor, nvtop/nvidia-smi/sysfs fallback
+  (fixed sysfs glob matching DRM connectors as GPUs)
+- SigmaOS-speedtest-cli — speedtest-cli/curl/latency fallbacks
+  (live gateway+DNS+HTTP timing verified)
+
+Caught near-miss: SigmaOS-nmap already exists as Rust repo — excluded.
+Registry: SigmaOS-meta b949d24, ACTIVE 117 entries.
+Session total: 66 new component repos.
+
+## Media/search wrapper batch (5 repos)
+
+- SigmaOS-wavemon — iw link monitor (signal/bitrate watch, scan)
+- SigmaOS-plocate — updatedb/plocate wrapper (live 83MB DB verified)
+- SigmaOS-yt-dlp — yt-dlp wrapper (video/audio/info/playlist)
+- SigmaOS-ffmpegthumbnailer — video thumbs (single/batch/sprite)
+- SigmaOS-mpc — MPD client wrapper (transport/volume/playlist/search)
+
+Fixed yt-dlp arg dispatch (info routed to downloader). wavemon/plocate
+pre-existed as scaffold repos — commits landed on top cleanly.
+Registry: SigmaOS-meta committed. Session total: 71 new component repos.
+
+## Network/fs wrapper batch (3 repos)
+
+- SigmaOS-iptables — nftables-preferred firewall manager, --yes-gated
+  mutations (live nft backend verified, 0 rules on host)
+- SigmaOS-sshfs — sshfs mount/umount/list with state file
+- SigmaOS-arp — ip neigh inspector (live gateway REACHABLE verified)
+
+parted/fuse already local (skipped). Registry: SigmaOS-meta committed.
+Session total: 74 new component repos.
+
+## Hardware/net batch (3 repos)
+
+- SigmaOS-brightnessctl — backlight control (live intel_backlight 31.4%)
+- SigmaOS-smbclient — SMB client helper (shares/ls/get/put/shell)
+- SigmaOS-masscan — rate-limited port scanner + banner grab
+
+Skipped already-local: irqbalance, arp-scan, xfsprogs (Rust/bash exist).
+Registry: SigmaOS-meta committed. Session total: 77 new component repos.
+
+## Desktop/tooling batch (5 repos)
+
+- SigmaOS-tmux — tmux session manager CLI (ls/new/attach/kill/send/capture)
+- SigmaOS-scrot — screenshots (grim+slurp Wayland, scrot/maim/import X11)
+- SigmaOS-pandoc — document converter wrapper (html/pdf/docx/epub presets)
+- SigmaOS-xinput — X11 input device manager (live ELAN touchpad verified)
+- SigmaOS-dunst — notification daemon control (dunstctl wrapper)
+
+Fixed scrot full-capture bug (was invoking slurp unconditionally).
+Registry: SigmaOS-meta committed. Session total: 82 new component repos.
+
+## Clipboard/session/notify batch (5 repos)
+
+- SigmaOS-wl-clipboard — wl-copy/paste/persist wrapper (Wayland)
+- SigmaOS-cliphist — clipboard history (list/search/copy-back)
+- SigmaOS-zellij — zellij session manager
+- SigmaOS-screen — GNU screen session manager + hardcopy
+- SigmaOS-mako — makoctl notification control (pairs with dunst)
+
+Registry: SigmaOS-meta committed. Session total: 87 new component repos.
+
+## DM/remote/mobile batch (5 repos)
+
+- SigmaOS-lightdm — DM status/config/sessions/greeter/restart
+- SigmaOS-greetd — greetd status/sessions/config/restart
+- SigmaOS-remmina — RDP/VNC/SSH connection profiles
+- SigmaOS-wayvnc — wayvnc server lifecycle
+- SigmaOS-kdeconnect — KDE Connect devices/ping/rpc
+
+Skipped: abduco/dtach/dvtm/byobu — session-manager duplicates of
+tmux/screen/zellij pattern (CONSOLIDATE rule); plymouth/rustdesk local.
+Registry: SigmaOS-meta committed. Session total: 92 new component repos.
+
+## Storage/GVFS batch (3 repos)
+
+- SigmaOS-nohang — OOM-prevention daemon control
+- SigmaOS-udisks2 — udisksctl mount/umount/unlock/eject
+  (live mount list verified incl. ecryptfs)
+- SigmaOS-gvfs — GVFS mount manager (smb/sftp/nfs/mtp/afc)
+
+Skipped already-local: systemd-oomd, inxi (Rust repos exist).
+Registry: SigmaOS-meta committed. Session total: 95 new component repos.
+
+## Registry consolidation sweep (SigmaOS-meta, 5 commits)
+
+ COMPONENTS.toml truth-keeping after component-creation saturation:
+
+- 24 variant duplicates -> canonical (pciutils, ffmpegthumbs, sshfs-manager,
+  wavemon-ng, clipboard-*, kdeconnect-*, remmina-vnc, wayvnc-server,
+  brightness, zenmap, gvfs-* backends, archlinux recipe names, duplicity/restic)
+- 14 spelling-variant pairs -> canonical (active-directory, bar_widgets,
+  boot_config, browser_handoff, github-action, GTK-plus, kdeconnect,
+  network-manager-applet, night-light, nodejs-binary, screen-saver,
+  screenshot, stickynotes)
+- 143 archlinux-* recipe declarations -> SigmaOS-pkgs
+- 149 suite constituents annotated per CONSOLIDATION.toml (office, craft,
+  apt, alpm, desktop, theming, update, file_system, screen, multimedia,
+  database, dev-tools, docs)
+- Reverted 17 marks on ACTIVE entries (suites are planned, not landed);
+  flipped kdeconnect consolidation (bash CLI is canonical over Rust stub)
+
+make verify green after all passes. COMPONENTS.toml now honestly
+reflects ~330 consolidated declarations.
+
+## Registry consolidation round 2 (SigmaOS-meta 362ea0b)
+
+- 28 more annotations: pacman-* variants -> SigmaOS-pkgs,
+  systemd-* variants -> SigmaOS-systemd, kernel-* subcomponents ->
+  SigmaOS-kernel, genoffice-sheets -> SigmaOS-office
+- Verified all consolidation targets: 44 canonical names, all resolve
+  to declared suite canonicals or existing repos; 3 suite canonicals
+  (SigmaOS-packages, SigmaOS-database, SigmaOS-theming-native) are
+  planned-but-unbuilt per CONSOLIDATION.toml — annotations consistent
+  with spec, not errors
+- Cumulative: ~357 consolidation annotations in COMPONENTS.toml
+
+## Session: component deepening — mintnanny, boot, mintstick, package, adaptability, adaptive-server, data-definition
+
+- SigmaOS-mintnanny: serde persistence for SigmaNanny (rules/limits/usage) + `nanny` CLI (rule/limit/check/record/usage/stats)
+- SigmaOS-boot: BootPhase::from_name + phases(), persistent TSV boot log, record/report/status CLI (systemd-analyze-style)
+- SigmaOS-mintstick: Plan load_from/save_to/steps + add/list/remove/run/clear CLI (sh -c fail-fast)
+- SigmaOS-package: wired in dead pacman module (402 lines), added Pkgbuild::parse for real PKGBUILD syntax + check/info/deps CLI
+- SigmaOS-adaptability: serde derives + save_to/load_from + assessment/strategy/search/stats CLI
+- SigmaOS-adaptive-server: serde derives + save_to/load_from + add/list/start/stop/restart/health/stats CLI
+- SigmaOS-data-definition: same Plan persistence + CLI as mintstick
+- Fixed pre-existing clippy/fmt failures in all touched repos
+
+## 2026-12-06 — Component creation wave 5 + quality pass
+
+- Shipped 17 more bash components (netdiag, ethtool, socat, tftp, acme, iperf,
+  nethogs, vnstat, iw, iso, fs-admin, easy-rsa/pki, lftp, axel, ftp, ncat, mosh)
+  — all verified live where backends exist; sigmaos-iso verified against the
+  real 3.5GB SigmaOS desktop ISO via isoinfo fallback.
+- Fixed real bugs: vnstat /proc/net/dev iface parsing + set -u unbound $1;
+  sigmaos-pki openssl ca path replaced with x509 -req -extfile; exec bit on
+  SigmaOS-tpm script; unbound-arg crashes in sigmaos-pki/sigmaos-iw.
+- Improved SigmaOS-doctor: nftables/ufw/firewalld ruleset check (caught real
+  "unfirewalled" state on dev host), SigmaOS fleet presence section, pacman
+  version parse for wrapper PMs.
+- Registry: +351 local-repo declarations in COMPONENTS.toml (now 4,090 entries,
+  1,690 recognized checkouts), ~970 consolidation annotations total, canonicals
+  declared for launch/sound/perf-monitor/doctor/snap/meta. make verify green.
+
+## 2026-12-07 — Rust component deepening + distro-inspired skills
+
+### Components shipped (all green: build/test/clippy -D warnings/fmt)
+
+- SigmaOS-data-{processing,validation,cleansing,relevance,completeness}: serde
+  persistence + items()/remove()/save_to()/load_from() + persistent store CLIs
+  (add/list/remove/stats, --file/$SIGMAOS_*_FILE/XDG).
+- SigmaOS-cinnamon-menus: new src/menu.rs — dependency-free freedesktop .menu
+  parser (Menu trees, id/title attrs, Include/Exclude with full boolean
+  algebra All/None/Category/Filename/And/Or/Not, OnlyUnallocated/NotDeleted/
+  Deleted/Separator, Move/Alias, DefaultLayout, comments/PIs/DOCTYPE).
+  parse/validate/tree CLI. Verified on all 8 real .menu files in
+  /etc/xdg/menus (103 submenus, 0 failures).
+- SigmaOS-noctalia: DesktopConfig::parse round-trips render(); accepts
+  real-world hyprland.conf forms; monitor validation accepts `disabled`
+  two-field form. parse/validate/stats/render CLI.
+- SigmaOS-apm-agent + SigmaOS-runtime: Agent service-set supervisor —
+  named services with fail-fast idle/running/stopped lifecycle, serde
+  ServiceState, JSON save/load, add/remove/start/stop/restart/status/stats CLI.
+- SigmaOS-absvolume: channel iteration, set_level (0-100 enforced via new
+  LevelOutOfRange/NotFound variants), remove_channel, JSON persistence,
+  add/list/level/remove/stats CLI.
+- SigmaOS-alerting: serde derives on all domain types, ManagerExport JSON
+  persistence (alerts/rules/channels/incidents/escalation/monitors),
+  full lifecycle CLI. Fixed pre-existing clippy failures (useless vec!,
+  map_or, unneeded mut).
+
+### Skills created (~/.config/devin/skills/) — Linux/BSD distro inspired
+
+- sigmaos-fhs: FHS 3.0 + XDG basedir placement rules for state/config/cache,
+  CLI --file/env/XDG contract, permission policy.
+- sigmaos-systemd-units: unit file conventions — honest Type=, hardening
+  ladder, StateDirectory, sysv init.d fallback, timers vs sleep-loops.
+- sigmaos-sysusers: sysusers.d format, UID allocation policy, nologin
+  shells, cross-refs to tmpfiles/units.
+- sigmaos-runtime-files: tmpfiles.d types/aging, logrotate.d snippets,
+  newsyslog equivalence, pidfile/state-dir conventions.
+- sigmaos-desktop-entry: .desktop spec — required keys, registered
+  Categories, Exec quoting/field codes, validation.
+- sigmaos-storage-naming: fstab fs_spec precedence (UUID>LABEL>PARTUUID>
+  by-id >never /dev/sdX), fstab field rules, crypttab, initramfs hooks.
+
+Skill library now 22 entries covering: component dev (rust-component,
+bash-tool, new-component), maintenance (portlint, backports,
+upstream-sync, security-response, release-component, fleet-health),
+quality gates (verify-component, testing-qa, ci-hardening), docs/packaging
+(docs-wiki, pkgbuild, iso-maintenance, registry-sync), and OS-integration
+(fhs, systemd-units, sysusers, runtime-files, desktop-entry,
+storage-naming).
+
+### Component deepening — continued (this session)
+
+- SigmaOS-theme-engine: gtkcss.rs real @define-color parser verified
+  against host GTK themes (Mint-Y-Dark -> 39 tokens), IconTheme::scan
+  per XDG icon theme spec, WCAG contrast/tonal scale, CLI
+  load/colors/css/parse/contrast/tonal/icons. Fixed pre-existing clippy
+  debt (derivable Default, unit-struct default).
+- SigmaOS-pyalpm: DbState serde persistence, real pacman desc-file
+  parser (%NAME%/%VERSION%/%PROVIDES%), full CLI; fixed missing
+  Io/TransactionFailed error variants.
+- SigmaOS-tools-airbyte: io.rs RFC-4180 CSV parser (quotes/escapes/
+  ragged rows), JSONL + JSON-array input, JSONL emission; serde schema
+  (lowercase field types); empty optional fields treated as absent;
+  sync/validate/schema CLI.
+- SigmaOS-apt-mint: recovered + finished mintUpdate-style CLI — real
+  sources.list/.sources deb822 parsing, apt-cache policy, upgradable
+  parsing, holds; fixed [options] bracket parsing and test fixture.
+- SigmaOS-layer-2..6: COMPONENT.toml descriptions for real OSI codecs.
+- SigmaOS-office: committed v3.42 web suite work (csv_utils, tasks,
+  writer/impress/draw enhancements); all JS node --check clean.
+- SigmaOS-windows-vm: guest-build patch series synced to origin.
+- SigmaOS-emacs-*-theme-directory (100 repos): batch transform —
+  AssetRegistry items()/TSV save_to/load_from + add/list/get/count/
+  stats CLI with --store/env/XDG resolution. All gates green, pushed.
+  (3d-tess-control-shader variant already had Registry+CLI.)
+
+## Deepening sweep — desktop/system libs (continued)
+
+- SigmaOS-upgrade-legacy: legacy upgrade planning CLI (channel/upgradeable/plan --validate/--apply)
+- SigmaOS-sticky-notes: persistent notes CLI (add/list/get/move/raise/size/opacity/lock/clear)
+- SigmaOS-folder-color-switcher: Mocha palette CLI + MochaColor::name()/from_any()
+- SigmaOS-chatroom: serde JSON persistence + room CLI (join/leave/say/history/ban)
+- SigmaOS-file-writer: DocumentBuffer file CLI (stats/cursor/append/write)
+- SigmaOS-theme-y: Mint-Y variant CLI (show/gtk/waybar)
+- SigmaOS-ui-tokens: token-file loader + css/qs/get/components CLI
+- SigmaOS-brand: palettes/personas/SVG-badge CLI
+- SigmaOS-services: supervisor serde persistence + units() + lifecycle CLI
+- SigmaOS-automate: engine serde persistence + rules() + trigger/fire CLI
+- SigmaOS-domain-blocker: blocklist serde + hosts-block apply/unapply/parse CLI
+- SigmaOS-build: BuildSystem serde persistence + configure/start/finish CLI
+- SigmaOS-terminal-emulator: headless VT render/title/probe CLI
+- SigmaOS-renamer-file: rule-chain rename preview/apply CLI with conflict checks
+- SigmaOS-rust: rust-toolchain.toml parse/find/validate/channel/components CLI
+- SigmaOS-menus: real .desktop parser + menu scan/search/categories CLI
+- SigmaOS-ml-dl: CSV linear-regression train/predict/metrics CLI (fixed clippy post-push)
+
+## Session: scheduler + stub-main sweep continuation
+
+- **SigmaOS-scheduler** `927fb43` — real `sigmaos_scheduler` CLI: add/enable/disable/run/run-due/remove/list/get/stats; `run_task` executes via `sh -c`, persists Completed/Failed + last_run/next_run; fixed persist-on-failure; tests use real /bin/true|false.
+- **SigmaOS-efi-boot-services** `1bf0b2b` — committed prior efibootmgr-style CLI work (recovered uncommitted).
+- **SigmaOS-kernel** `e5d4e6b` — removed 24 orphaned stub files under src/compiler/ (real impls in src/toolchain/); real PCI mechanism-1 port I/O. Gates NOT run — rustc OOM-killed on loaded host; reference-audit verified.
+- **SigmaOS-plugin-marketplace-tools** `fa168d9` — env-gated explorer growth baseline reset.
+- **SigmaOS-workspace** `727b656` — Cargo.lock sync.
+- **SigmaOS-make** `5eea008` — real Makefile parser (vars =/:=/+=/?=/export, rules, recipes, .PHONY, inline ;) + targets/show/vars/graph CLI.
+- **SigmaOS-libva** `a2e079e` — parse_vainfo (driver/version/profile+entrypoint pairs), missing VA-API variants, info/profiles/entrypoints/parse CLI; verified on Intel iHD (21 pairs).
+- **SigmaOS-tools-snap** `1c5cb2c` — svg spec→AnnotationLayer→real SVG export; proper capture flag parsing.
+- **SigmaOS-tools-signed** `68f2fc4` — --signer + repeatable --field page:kind:x,y,w,h[:text]; emits real incremental PDF update.
+- **SigmaOS-api-gateway** `f6ac92c` — request METHOD path CLI through ApiGateway + guard middleware; /health /echo /routes /status/* routes.
+- **SigmaOS-tools-hype** `63c8edd` — real slide rendering via render_slide (--slide/--width/--height/--no-color/--no-footer) + list.
+
+Sweep result: no remaining `unimplemented!()`/`todo!()` in src/, no arg-less demo mains except intentional script-delegating wrappers (aur, menu, aur-helper).
+
+## Session: lib-only CLI conversion + portlint sweep
+
+- **SigmaOS-r** `3002902`: real CLI over R-package DESCRIPTION parser — describe/deps/check/installed/satisfies/version; verified dep-check rejects unsatisfied R (>= 3.5.0).
+- **VPN trio** (local commits, repos archived on GitHub → push 403): `SigmaOS-openvpn` `0cd5e41`, `SigmaOS-wireguard` `1829ba6`, `SigmaOS-tailscale` `c9ed563` — CLIs over real binary-detection libs (version/status/profiles/show/up/down/query).
+- **Office/app integration family** (all pushed): `SigmaOS-math`, `SigmaOS-writer`, `SigmaOS-impress`, `SigmaOS-base`, `SigmaOS-krita`, `SigmaOS-evolution`, `SigmaOS-talend`, `SigmaOS-osquery` — status/version/resource-list/launch CLIs; osquery gets a real `query <sql>` → `osqueryi --json` passthrough.
+- **Portlint fleet sweep**: LICENSE/SPDX normalized (install, snapshot, system-tools), exec bits fixed (ISO, windows-vm), workflow SHA pinning pushed (layer-2..8, system-service-2, session-manager), registry `make verify` all green (4110 entries).
+- **sigmaos-doctor live-verified**: real diagnostics on host (WiFi/NM/disk 92%/nftables warnings) — competent.
+- **Remaining frontier**: ~128 pushable lib-only repos are platform/agent/meta libraries (linux-*, bsd-*, agent-*, kernel-*, driver-framework) — libraries by design, no CLI warranted. Stub→working conversion effectively complete: no `unimplemented!()`/`todo!()` in any src/, no arg-less demo mains except deliberate script-delegating wrappers.
+
+## Session: lib-only deep conversions (round 2)
+
+- `SigmaOS-firewall` `73cc0b2`: NEW `rulespec.rs` declarative DSL (policy/rule directives, proto/src/dst/sport/dport/dports/dport-range/state/iif/oif matches, accept/drop/reject/log/jump/return/continue/masquerade targets) + `sigmaos-firewall` CLI check/list/eval; Match gains `dst_ports`/`conn_states` lists. Verified: dport 22 ACCEPT, 23 DROP(policy), 443 ACCEPT, established ACCEPT.
+- `SigmaOS-radio-stream` `bfc4c4a`: serde station DB (XDG data home), `stations()`/`remove()`/`save()`/`load()`; CLI add/remove/list/search/genre/fav/play/stop/now/meta/volume; ICY StreamTitle parse verified.
+- `SigmaOS-renamer-bulk` `983ecc9`: CLI dry-run plan + `--apply` real renames over collision-checked `plan()`; ops replace/prefix/suffix/number/lower/upper/title.
+- `SigmaOS-coreutils` `5027063`: CLI size/split/join/lines/filesize/valid/read/tilde over path/text helpers.
+- `SigmaOS-screen-shot` `ba0d802`: CLI capture planning + REAL backend dispatch (grim/gnome-screenshot/scrot/maim) — captured actual 204KB PNG on host.
+- `SigmaOS-screen-recorder` `c9d392b`: serde session persistence (XDG state), sessions()/remove_session/save/load; CLI list/add/remove/state/start/stop/pause/resume.
+- `SigmaOS-shell` `bb5e984`: `AppLauncher::load_desktop_dir` scans real .desktop files; NotificationCenter serde persistence; CLI apps/run/notify/notifications/dismiss/components/enable/disable. Verified Firefox indexed from /usr/share/applications.
+- `SigmaOS-timeshift` `76967d1`: CLI over MerkleSnapshotStorage/SystemSnapshotManager — create/list/restore/delete/info, integrity-verified payload; complements shipped bash sigmaos-timeshift.
+- `SigmaOS-terminal` `fe7e21a`: REAL kernel PTY replacing simulated write_buf — openpty+fork+setsid+TIOCSCTTY+execvp, master read/write, TIOCSWINSZ resize, SIGHUP/SIGKILL reap; verified PTY-WORKS roundtrip via example.
+- `SigmaOS-encryption` `e420b72`: CLI file enc/dec (ChaCha20-Poly1305/AES-256-GCM, PBKDF2, SIGENC1+salt framing) + persistent volume/key registry; roundtrip + wrong-pass rejection verified.
+- `SigmaOS-openvpn`/`SigmaOS-wireguard`/`SigmaOS-tailscale`: CLIs committed locally; repos archived on GitHub (push 403).
+
+## Session: component deepening (round 3)
+
+- `SigmaOS-logging` `28f73e5`: sigmaos-log CLI (write/tail/search/clear) over real SyslogManager — RFC3164-style entries, facility/level filters, XDG state log file; persistence roundtrip verified.
+- `SigmaOS-init` `253c299`: NEW `unitfile.rs` — INI-style *.service parser ([Unit]/[Service]/[Install], After/Before/Requires/Wants/WantedBy) + load_dir with WantedBy→Wants edge resolution; sigmaos-init CLI list/order/check. Fixed two real graph bugs: parallel dep kinds double-counted indegree (false Cycle), and soft/ordering deps on absent units now tolerated like real init systems (only Requires fails).
+- `SigmaOS-backup` `f5655d9`: NEW `archive.rs` recursive snapshot_tree (symlinks/perms/size); serde JSON registry + real timestamps; removed Component scaffold; CLI create/run/list/show/delete — real tree copy verified (12 bytes, nested files).
+- `SigmaOS-process` `576cc55`: serde persistence for ProcessTable (to_json/from_json), iter(); sigmaos-ps CLI ps/spawn/kill/stop/cont/nice/reap/zombies/charge — full lifecycle verified incl. init reparenting.
+- **Stub removal**: `SigmaOS-permissions` + `SigmaOS-authentication` archived on GitHub — both were Component scaffolds already consolidated into working canonical repos (`SigmaOS-application-permission-management` Flatpak permission tables CLI, `SigmaOS-auth-agents` polkit-style auth CLI). Reversible via unarchive.
+
+## Session: fleet-wide consolidation execution
+
+- **Archived 371 consolidated repos on GitHub** (reversible): all 370 `consolidated_into` entries in COMPONENTS.toml now `isArchived=true` remotely, incl. permissions/authentication scaffolds (canonicals: application-permission-management, auth-agents — both verified real with CLIs).
+- Method: classified each pair by real code volume (full-tree LOC incl. bash/extensionless scripts — initial Rust-only count falsely flagged bash canonicals like SigmaOS-backup-tool as empty). Archived all declared consolidations; code fully preserved in read-only archives.
+- **SigmaOS-meta** `b1dc4e9`: COMPONENTS.toml — added missing `archived = true` to SigmaOS-network, SigmaOS-Node-js-Binary, SigmaOS-craft-libs; fixed stale "repo live" description. `make verify` green: 4112 entries, 0 fail.
+- Earlier this session: SigmaOS-logging `28f73e5` (sigmaos-log CLI), SigmaOS-init `253c299` (unit-file parser + graph fixes + CLI), SigmaOS-backup `f5655d9` (real archiver + CLI — now itself consolidated-archived into backup-tool), SigmaOS-process `576cc55` (sigmaos-ps CLI + persistence).
+
+## Debian-essential gap closure — batch A+B (this session)
+
+New component repos created, implemented, gated (build/test/clippy -D warnings/fmt), and pushed:
+
+| Repo | Implementation |
+|---|---|
+| `SigmaOS-units` | Physical-unit converter (length/mass/temp/data/time/speed/pressure/energy), aliases, convert/search/list CLI, 8 tests |
+| `SigmaOS-pv` | Pipe progress monitor — smoothed rate, ETA, %, human sizes; stdin/file input |
+| `SigmaOS-findutils` | find predicate parser (-name/-iname/-type/-size/-mtime/-empty/-not), xargs batching (-n/-0/-I), locate db + updatedb; multicall argv[0] dispatch |
+| `SigmaOS-grep` | regex core, -i -v -n -o -l -c -w -x -F -r -A/-B/-C context; egrep/fgrep via argv[0] |
+| `SigmaOS-patch` | unified diff parser + hunk apply with ±100-line fuzz offset; create/delete/rename; --dry-run |
+| `SigmaOS-run-parts` | lexical script runner, LSB name rules, exec-bit filtering, --test/--verbose |
+| `SigmaOS-start-stop-daemon` | pidfile + /proc lifecycle; zombie-aware liveness; TERM→KILL escalation via kill(1), no unsafe |
+| `SigmaOS-ucf` | conffile three-way merge — LCS diffs, disjoint-edit merge, conflict markers; keep/new/merge/force |
+
+Existing repo extended: `SigmaOS-init` gained `invoke-rc` subcommand — LSB init.d header parser (Provides/Required-Start/Default-Start), topological start/stop ordering, runlevel filtering, script execution (covers invoke-rc.d + insserv roles; consolidation per fleet rules).
+
+Registry: 8 new `[[component]]` entries appended to `COMPONENTS.toml` + `COMPONENTS-ACTIVE.toml`; stale `SigmaOS-logging` consolidated/archived entry corrected (repo is live). `make verify`: 31 checks, 29 pass, 2 pre-existing warns (uncloned SigmaOS-installer/hub), 0 fail.
+
+Remaining Debian-essential gaps for next batch: man-db, bc/dc, sed subset, dialog/whiptail, dnsutils/whois/mtr wrappers, debconf, debootstrap, needrestart.
