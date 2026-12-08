@@ -1188,3 +1188,21 @@ Remaining Debian-essential gaps for next batch: man-db, bc/dc, sed subset, dialo
 - SigmaOS-ppp: was item-store -> pppd passthrough w/ ~100-option validator, chat -f/-d runner, /var/run ppp*.pid + /sys/class/net status.
 - SigmaOS-pppoe: was item-store -> RFC 2516 PPPoE header/tag codec, pppoe-discovery AC parsing, session tool passthrough.
 - Registry descriptions updated to match real capabilities; make verify green (4129 entries).
+
+## Wave-2 scaffold purge (18 repos) — backend-dispatch CLIs
+
+Replaced item-store scaffolds with multicall backend-dispatch CLIs:
+
+- autoconf (autoconf/autoheader/automake), bazel (bazel/bazelisk),
+  icu (icuinfo/uconv/derb), ike (strongswan charon tooling),
+  jvm (java/javac/jar), kbuild (kernel build targets), kwallet
+  (kwallet-* secret service), labwc (labwc toolset), libfuzzer
+  (symbolizer/sanitizer tooling), mint (mintupdate/mint-*),
+  portage (emerge/portageq), puppet (puppet agent), subiquity,
+  vhost (libvirt vhost), vdpau (vainfo/vdpauinfo — verified live),
+  bhyve (hypervisor tooling), mobile (adb/mtools).
+
+All dispatch to real system binaries in PATH order, argv0/subcommand
+multicall, honest "no backend found" exit-2 errors. cargo build/test/
+clippy -D warnings/fmt all green; pushed. Registry descriptions updated;
+make verify 29 pass / 2 warn / 0 fail.
