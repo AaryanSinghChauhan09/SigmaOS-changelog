@@ -1228,3 +1228,31 @@ updated; make verify 29 pass / 0 fail.
 Remaining item-store micro-components (generic names, no system-tool
 counterpart): accessory, adventure, airbnb, alchemy, array, art, event,
 mutexes, rwlocks, server, tool, travel — kept as-is pending triage.
+
+## Primitive micro-components → real implementations (4 repos)
+
+Converted remaining tech-named item-store scaffolds to real code:
+
+- SigmaOS-mutexes: SigmaMutex (lock/try_lock/lock_timeout deadline
+  acquisition) + MutexRegistry named-token registry with Weak pruning.
+  stress/timeout/try CLI; 6 AAA tests incl. 8-thread counter stress.
+- SigmaOS-rwlocks: writer-preferring RwLock — admission control
+  (readers/writers_waiting/writer_active) layered over
+  std::sync::RwLock, fully safe (#![forbid(unsafe_code)]).
+  stress/try CLI; 4 tests incl. writer-preference starvation check.
+- SigmaOS-array: SigmaArray<T> growable container — capacity control,
+  amortized growth, swap_remove, drain ranges, sort/reverse, and
+  ArrayStats instrumentation (pushes/resizes/peak_capacity).
+  Interactive stdin CLI; 4 tests.
+- SigmaOS-event: EventBus pub/sub — topic + "*" wildcard subscribers,
+  Subscription RAII unsubscribe, bounded history ring, panic-isolated
+  handlers, delivered counters. publish/repl/stats CLI; 5 tests.
+
+Bugs caught: subscription handle dropped instantly (delivered=0) →
+fixed by holding Subscription; lock_timeout test raced → deterministic
+hold/release ordering. All gates green; pushed. Registry updated;
+make verify 29 pass / 0 fail.
+
+Remaining generic item-store micro-components: accessory, adventure,
+airbnb, alchemy, art, server, tool, travel — no technical counterpart;
+kept as intentional micro-component stores pending triage.
