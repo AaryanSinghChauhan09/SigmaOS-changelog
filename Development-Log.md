@@ -1298,3 +1298,22 @@ server, terminal-themes, themes-manager, tool*, travel, user-configs,
 vulkan-loader?, wiki-integration) — need per-repo triage; several are
 framework libs where item-store may be intentional or need real domain
 implementations rather than dispatch.
+
+## Real implementations batch (4 repos) + concurrency note
+
+- SigmaOS-arc-browser: browser dispatch CLI (firefox/google-chrome/
+  chromium argv0+subcommand compat) — verified `--version` → Firefox.
+- SigmaOS-gradient-generator: real SVG/CSS gradient engine — ColorStop
+  validation, linear/radial geometry, to_svg_document/to_css, spec
+  parser (`linear:0,#f00;1,#00f`); 4 AAA tests.
+- SigmaOS-terminal-themes: real theme parser/editor — Sectioned
+  ([section] key=value) and Flat (kitty key value) formats, quote-
+  preserving rewrite, get/set/upsert/list/info CLI; 3 tests.
+- SigmaOS-tool-call: Tool trait registry — register/dispatch/call
+  accounting, builtins echo/env/time/uuid; 3 tests.
+
+NOTE: a concurrent agent session is actively committing to this fleet
+(observed live commits to SigmaOS-command-processor at 21:36 implementing
+a kernel-cmdline parser). My command-processor shell-pipeline work was
+overwritten by their commit — left as-is; their implementation is real
+and complementary. Recommend coordinating to avoid write collisions.
