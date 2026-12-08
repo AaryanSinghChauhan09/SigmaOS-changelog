@@ -1340,3 +1340,31 @@ fleet-wide (~96 repos in 4h incl. SigmaOS-array mdadm RAID inventory,
 which superseded my generic SigmaArray — better domain fit). Remaining
 scaffold grep now shows ~24 generic-named repos, several already real
 (aks, platform, site, ports, eda, craft, email have domain impls).
+
+## Fleet hygiene sweep (SigmaOS-meta lane, 2026-12-08 ~22:00)
+
+- COMPONENT.toml fleet-wide TOML validation: 1 invalid file found and fixed
+  (SigmaOS-bc `provides` array was unquoted — quoted, committed, pushed).
+- Workflow pinning audit: 1 hit — SigmaOS-screenshot codeql.yml had an
+  unpinned `uses:` inside a comment (upstream boilerplate example). Removed
+  the commented example lines; audit now reports 0 unpinned uses fleet-wide.
+  Committed + pushed.
+- Exec-bit normalization: 455 tracked .sh files with shebangs but mode 100644
+  across 19 repos (userland 228, mesa 59, mac-pkgs 62, pkgs 28, iso-builder
+  33, herdr 11, m1n1 9, mac-installer 8, mac-vm 3, maclab 3, themes 3,
+  ISO/theme-sync/theme-y/theme-icon/theme-desktop-environment/windows-vm/
+  owe/aether 1 each). All set to 100755 via update-index + worktree chmod,
+  committed + pushed per repo. Post-sweep: 0 remaining non-exec shebang
+  scripts fleet-wide (archive/docs excluded; 526 no-shebang sourced libs
+  intentionally untouched).
+- target/ untracking: 7 repos had build artifacts committed to git
+  (utils 2997 files, debconf 775, dialog 705, dnsutils 658, debootstrap 503,
+  needrestart 440, whois 427 — mostly from earlier `git add -A` sweeps).
+  `git rm -r --cached target` + `.gitignore` added in all 7; committed +
+  pushed. Fleet now tracks zero target/ paths.
+- tools-sigmaos.sh interconnect: SigmaOS-libappindicator was the only repo
+  missing it — added (local commit only; repo is archived read-only on
+  GitHub, push rejected 403 as expected for a consolidated constituent).
+- Dirty worktrees now: 1 (SigmaOS-kernel src/productivity/screenshot.rs —
+  parallel agent's in-flight real-backend WIP, left untouched).
+- make verify: 29 pass / 2 warn / 0 fail (4129 entries, 1732 checkouts).
