@@ -1368,3 +1368,28 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - Dirty worktrees now: 1 (SigmaOS-kernel src/productivity/screenshot.rs —
   parallel agent's in-flight real-backend WIP, left untouched).
 - make verify: 29 pass / 2 warn / 0 fail (4129 entries, 1732 checkouts).
+
+## Unpushed-commit + manifest-dialect audit (2026-12-08 ~22:10)
+
+- Unpushed commits: 37 repos had local-only commits. Root cause identified:
+  nearly all are ARCHIVED (read-only) GitHub repos — consolidated
+  constituents whose local commits can't push by design (403 verified on
+  branding/betteroffice-*/genoffice-*/panel/wireguard/settings samples).
+  Only SigmaOS-kernel had pushable unpushed work (2 commits: package/updater
+  real fetch+checksum install, TPM crypto/entropy) — pushed successfully.
+  Healthy state: active repos push, archived stay local.
+- COMPONENT.toml dialect audit: fleet has 3 manifest schemas coexisting —
+  (a) template schema ([component]+[contract]+[maturity], ~3,400 repos),
+  (b) extended schema ([component]+[capabilities]+[maturity], e.g.
+  dos-basic), (c) flat/kernel schema (top-level keys, no tables, e.g.
+  pacstrap/core/terminal/nvme) and (d) minimal [component.metadata] dialect
+  (e.g. write/network-config). Field coverage vs template: stability
+  missing in 780, language 761, contract 520, tier 640, maturity 485,
+  description 124, name-in-[component] 13.
+- Impact assessed: sigma_hub.sh reads manifests via component_file_field
+  with defaults for every missing field (name←dirname, tier←2,
+  provides←"component"), and make verify is green — dialect variance is
+  tolerated by design, not breakage. Mass-normalizing ~700 manifests was
+  deferred: high commit churn + collision risk with the active
+  implementation agent for zero functional gain. Logged as cosmetic debt;
+  revisit if a manifest-consuming tool ever needs strict schema.
