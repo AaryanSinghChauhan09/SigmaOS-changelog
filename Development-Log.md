@@ -1206,3 +1206,25 @@ All dispatch to real system binaries in PATH order, argv0/subcommand
 multicall, honest "no backend found" exit-2 errors. cargo build/test/
 clippy -D warnings/fmt all green; pushed. Registry descriptions updated;
 make verify 29 pass / 2 warn / 0 fail.
+
+## Wave-3 scaffold purge (17 repos) — OSS-inspired dispatch CLIs
+
+Converted remaining compat-layer/item-store scaffolds to backend-dispatch
+CLIs modeled on their open-source counterparts:
+
+- GPU drivers: anv/nvk/freedreno → vulkaninfo/glxinfo (verified live)
+- JS toolkits: threejs, blockly → node/npm/npx
+- GObject: gio/gdbus/glib-compile-* (gio verified, 2.80.0)
+- Sanitizer: threadsanitizer → clang/llvm-symbolizer
+n- Build/config: buildroot → make/conf/menuconfig, kconfig → conf/olddefconfig/menuconfig/syncconfig
+- Installer: preseed → debconf-set-selections/show/communicate (verified)
+- Media: avfoundation → ffmpeg/afconvert
+- GUI toolkits: tkx→perl/tclsh, toqa/graffi→R, graffiti→nim, fudgets→ghc/stack/cabal
+- mac → osascript/open/defaults/pbcopy/pbpaste
+
+All pass build/test/clippy -D warnings/fmt; pushed. Registry descriptions
+updated; make verify 29 pass / 0 fail.
+
+Remaining item-store micro-components (generic names, no system-tool
+counterpart): accessory, adventure, airbnb, alchemy, array, art, event,
+mutexes, rwlocks, server, tool, travel — kept as-is pending triage.
