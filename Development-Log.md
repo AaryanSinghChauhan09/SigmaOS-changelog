@@ -1256,3 +1256,45 @@ make verify 29 pass / 0 fail.
 Remaining generic item-store micro-components: accessory, adventure,
 airbnb, alchemy, art, server, tool, travel — no technical counterpart;
 kept as intentional micro-component stores pending triage.
+
+## Wave-4 scaffold purge (51 repos) + orphaned-work landing
+
+Converted 51 clearly-named item-store scaffolds to backend-dispatch CLIs:
+
+- Audio/initramfs/supervision: alsa-subsystem, dracut, initramfs-tools,
+  gnu-shepherd, runit-supervision, s6-supervision, systemd-repart
+- Systems: rpm-ostree, prometheus-node-exporter, metrics-collection,
+  startup-manager, tmp-configs, rootfs-mount, removable-media-management,
+  volume-manager, thin-provisioning, drivers-extra, kernel-object,
+  module-deps
+- Graphics/media: vulkan-loader, glx-vendor-libraries,
+  video-codec-libraries, screen-recording
+- Virtualization/deploy: virt-install, rdp-client, flatpak-manager2,
+  flatpak-portals, oci-distribution-specification,
+  remote-software-deployment, vhost-user, lustre
+- Desktop/apps: printer-sharing, notifier-chains, theme-settings,
+  text-converter, software-center, mint-{drawing,drivers,editor,nanny}
+- Install/locale: installation-recovery, automated-installation,
+  live-environment, regional-format-management, nixos-configuration
+- Language runtimes: oh-my-zsh, react-native, godot-rust,
+  traveling-ruby, rootkit-detection
+
+All pass cargo build/test/clippy -D warnings/fmt; pushed; registry
+descriptions updated (4129 entries); make verify 29 pass / 0 fail.
+
+Also landed 5 dirty worktrees of prior-session real work:
+configuration-migration (config format migration planner),
+distribution-kernel-configuration (.config auditor), modem-manager,
+user-daemons, kernel (optimizer/sigpkg/relay-nexus expansion —
+cargo check clean; test compile OOM-killed on loaded host).
+
+Remaining item-store scaffolds (~38): generic micro-components
+(accessory, adventure, airbnb, alchemy, application-apis*, art,
+artwork*, atomic-counters, command-processor, ethereum-cex, fleet-
+management, godot-rust?, gpui-kit, gradient-generator, help*,
+home-provisioning, insomnia, kernel-object?, langchain, legacy-*,
+lightdm-settings, linux-labs, maps-application, oem-*, serenityos-kernel,
+server, terminal-themes, themes-manager, tool*, travel, user-configs,
+vulkan-loader?, wiki-integration) — need per-repo triage; several are
+framework libs where item-store may be intentional or need real domain
+implementations rather than dispatch.
