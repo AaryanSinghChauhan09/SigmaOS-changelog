@@ -1180,3 +1180,11 @@ Remaining Debian-essential gaps for next batch: man-db, bc/dc, sed subset, dialo
 - SigmaOS-dialog: crossterm TUI msgbox/yesno/inputbox/menu/checklist/textbox + whiptail argv0 compat.
 - SigmaOS-netdiag already existed as real bash delegator (ping/mtr/traceroute/fping/dig/dns/whois); registered earlier.
 - All registered in COMPONENTS.toml + COMPONENTS-ACTIVE.toml; make verify green.
+
+## 2026-12-08 — fake-scaffold purge: ppp/pppoe/gnutls/gnu-xz
+
+- SigmaOS-gnu-xz: was generic item-store scaffold -> real xz/unxz/xzcat/lzma multicall over system xz (argv0 dispatch, flag normalization). Verified round-trip.
+- SigmaOS-gnutls: was item-store -> gnutls-cli/serv-compatible TLS client+server over openssl s_client/s_server backend, --insecure/--priority/x509* translation, --print-cert.
+- SigmaOS-ppp: was item-store -> pppd passthrough w/ ~100-option validator, chat -f/-d runner, /var/run ppp*.pid + /sys/class/net status.
+- SigmaOS-pppoe: was item-store -> RFC 2516 PPPoE header/tag codec, pppoe-discovery AC parsing, session tool passthrough.
+- Registry descriptions updated to match real capabilities; make verify green (4129 entries).
