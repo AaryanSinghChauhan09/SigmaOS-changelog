@@ -1417,3 +1417,29 @@ scaffold grep now shows ~24 generic-named repos, several already real
   convention is being applied organically by the implementation agent's
   docs commits; mass-adding boilerplate cross-links to ~1k READMEs is
   churn without information value.
+
+## Implementation + verification round (2026-12-08 ~22:45)
+
+- SigmaOS-home-provisioning: replaced item-store scaffold with real
+  first-boot provisioning engine (oem-config/sysinstall-inspired):
+  ProvisioningPlan JSON (hostname/domain/locale/timezone validated against
+  real /usr/share/zoneinfo, POSIX user specs w/ uid allocation, SSH
+  authorized_keys, autologin, package requests), apply() writes artifacts
+  under a target root and seals via oem-applied marker (re-apply refused).
+  CLI init/validate/show/apply/status. 5 AAA tests, clippy -D warnings
+  clean, fmt clean. Verified live end-to-end incl. idempotent rejection.
+  Pushed.
+- Parallel-agent sweep observed: it implemented ALL remaining generic
+  scaffolds in the last hour (449 repos touched in src/, incl. travel,
+  tool, server, maps-application, user-configs, tool-apis, linux-labs,
+  legacy-application-support, oem-installation-mode, serenityos-kernel,
+  accessory, adventure, airbnb, alchemy, art, insomnia, gpui-kit).
+  Scaffold frontier is now closed fleet-wide.
+- Verification spot-check: cargo test --offline on the 11 newest
+  implementations — all green (4 test binaries each, 0 failures).
+- Registry cross-check: all 449 recently-touched repos present in
+  COMPONENTS.toml; 0 stale "component model"/scaffold strings remain
+  (remaining "scaffold stub" hits are legitimate consolidation notes).
+- COMPONENT.toml descriptions for new implementations are thin but honest
+  ("Travel component for SigmaOS") — left for the implementing agent's
+  own docs passes.
