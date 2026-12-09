@@ -1712,3 +1712,45 @@ scaffold grep now shows ~24 generic-named repos, several already real
   any->+Arch, all->+Indep).
 - 6 tests, clippy -D warnings clean, fmt clean. Repo created + pushed
   on main, registered both registries, make verify 29 pass / 0 fail.
+
+## SigmaOS-dpkg-gencontrol — DEBIAN/control generator
+
+- New component: dpkg-gencontrol-compatible binary control generator,
+  reverse-engineered from dpkg-gencontrol 1.22.6 + Dpkg::Control::
+  FieldsCore + Dpkg::Substvars perl sources on host.
+- deb822 stanza parse; changelog first-entry version (+Binary-Only
+  binNMU previous-version lookup); substvars engine: name=value /
+  name?=value, # comments, ${var} expansion with DEEP recursion limit
+  (50), auto vars binary:Version/source:Version/source:Upstream-
+  Version/Source-Version(aged)/Arch/vendor:Name/vendor:Id/
+  source:Synopsis/source:Extended-Description/S:<field>, unused-var
+  warnings (sorted, skips empty/auto).
+- Dependency fields second pass: substvars then parse; normal fields
+  (Pre-Depends/Depends/Recommends/Suggests) AND-of-OR-groups; union
+  fields (Enhances/Conflicts/Breaks/Replaces/Provides/Built-Using/
+  Static-Built-Using) single deps per comma item, `|` rejected.
+  Arch [list] evaluated vs host (any/os-any/any-arch/os-arch/exact +
+  ! negation), profile <list> vs DEB_BUILD_PROFILES-equivalent; true
+  qualifiers stripped, false deps dropped, empty field deleted;
+  arch:all preserves qualifiers and errors on arch-restricted deps.
+- Architecture: all stays all; otherwise host arch (must be listed).
+- Installed-Size: File::Find-equivalent — ceil(size/1024) per
+  file/symlink with dev:ino hardlink dedup, +1KiB per dir/other,
+  root dir counted; Extra-Size adds; substvars override honored.
+- Field pipeline matches real order: source stanza (minus
+  Source/Description) → changelog fields (minus Source/Version/
+  Maintainer) → binary stanza (dep fields deferred) → Version/
+  Package → Source (when name/version differ) → Installed-Size →
+  -D overrides → -U removes → substvars applied to all values →
+  canonical CTRL_DEB field order (extracted FIELD_ORDER + 35-field
+  CTRL_DEB allowed set from real FieldsCore via perl).
+- X[SBC]- custom field mapping (XB-→binary name), udeb strips
+  Package-Type/Homepage, debian/files update + control.new rename,
+  filename epoch-stripped, errors exit 25 with warning-then-error
+  ordering, illegal package name validation.
+- Differential-verified BYTE-IDENTICAL vs real dpkg-gencontrol on
+  multi-package fixtures: all dep types, epoch versions, arch lists
+  (linux-any→amd64), [amd64] strip / [arm64] drop, <!nocheck> keep,
+  <cross> drop, -D/-U/-V/-v, udeb, error paths incl. exit codes.
+- 6 AAA tests, clippy -D warnings clean, fmt clean. Pushed on main,
+  registered both registries, make verify 29 pass / 0 fail (4142).
