@@ -1443,3 +1443,26 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - COMPONENT.toml descriptions for new implementations are thin but honest
   ("Travel component for SigmaOS") — left for the implementing agent's
   own docs passes.
+
+## AI-AGENT-STATUS.md fleet rollout (2026-12-08 ~23:40)
+
+- New generator: SigmaOS-meta/scripts/generate_agent_status.py (+ `make
+  agent-status` target). Idempotent — rewrites only on content change.
+  Content is derived from live state, never invented:
+  * Working status: src LOC/file count, Cargo.toml presence, tests/ dir,
+    workflow count, maturity from COMPONENT.toml, last commit, dirty state.
+  * Connection status: origin URL, unpushed count, registry membership,
+    tools-sigmaos.sh presence, provides/depends_on contract.
+  * Agent rules: fleet conventions block + per-repo "Inspired by" line
+    mined from Rust doc headers / README (zdump/tzdata, oem-config,
+    coreutils conventions, etc.).
+- Generated AI-AGENT-STATUS.md in all 1,731 checkouts; committed + pushed
+  per repo (Devin identity). Parallel xargs -P16 sweep; the parallel
+  agent ran a complementary serial sweep using the same generator —
+  converged with zero uncommitted files remaining.
+- Push issues resolved: 4 non-fast-forward (remote had moved — incl.
+  SigmaOS-timer2 which GitHub reports moved to SigmaOS-timer; rebased,
+  resolved STATUS.md add/add keeping the timer2 variant, regenerated
+  status file, pushed). Archived-repo commits stay local by design.
+- One stray index.lock (SigmaOS-bsd-free) from a killed serial sweep —
+  self-heals on next git op; flagged for cleanup if it persists.
