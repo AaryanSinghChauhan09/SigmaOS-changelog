@@ -1795,3 +1795,34 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - Validation matched byte-for-byte: trigger names = nonempty printable non-whitespace ASCII; package names = letters/digits/-+._ with real "illegal awaited package name" error text; "takes one argument, the trigger name".
 - **23/23 differential scenarios identical** vs real dpkg-trigger 1.22.x. Documented divergences: --no-act validates without writing (real binary segfaults — rc 139 reproduced); DPKG_MAINTSCRIPT_PACKAGE accepted as awaiter fallback.
 - 4 AAA tests, clippy -D warnings clean. Pushed on main; registered (4145 entries); make verify 29 pass / 0 fail.
+
+## SigmaOS-update-alternatives shipped (2026-12-09)
+
+- Full update-alternatives(8) port: admindir state files
+  (/var/lib/dpkg/alternatives/<name>), /etc/alternatives symlinks,
+  auto/manual modes, slave link groups, priorities.
+- Format reverse-engineered from real 1.22.x: mode line, master link,
+  slave name/link pairs, blank, then per-alt path+priority+N slave
+  targets sorted by path (no inter-alt blanks, one trailing blank).
+- Best-pick semantics probed: max priority; ties keep the incumbent
+  (current symlink target wins); else first in file order.
+- Link chain: public link -> <altdir>/<name> -> alternative; both
+  .dpkg-tmp symlinks created then renamed (orphan tmp on mid-failure,
+  no adm write).
+- Slave lifecycle: empty slave target REMOVES both slave symlinks;
+  missing target file -> skip-creation warning.
+- Log semantics: "run with ..." + action lines buffered and flushed
+  ONLY on success; read-only commands never log; --remove of missing
+  group is a silent unlogged no-op; status lines logged only on mode
+  transitions; "updated to point" only on target change.
+- Error taxonomy: getopt-style (no "error:", + --help hint) for
+  unknown option/missing args/bad priority/slave validation
+  (<link>/<name> primary-slave clash, duplicate slave link/name);
+  "error:" without hint for unknown argument/trailing args.
+- --remove of current value switches group to auto with
+  "removing manually selected alternative" message; --set/--auto
+  print "using ..." only when the pointer changes.
+- Differential-verified vs real update-alternatives: 18/18 scenario
+  sequences identical (stdout/stderr/rc/filesystem/log bytes).
+- 9 AAA integration tests, clippy -D warnings clean, fmt clean.
+  Pushed on main, registered both registries. make verify green.
