@@ -1630,3 +1630,22 @@ scaffold grep now shows ~24 generic-named repos, several already real
   .orig.tar/.debian.tar) — added .tar.{xz,gz,bz2,lzma} suffixes.
 - 3 AAA tests + integration, clippy clean. Repo pushed (main),
   registered both registries, make verify 29 pass / 0 fail.
+
+## SigmaOS-dpkg-checkbuilddeps — Build-Depends satisfiability checker
+
+- New component completing the dpkg-dev leaf-tool frontier: parses
+  debian/control Build-Depends* fields, evaluates Debian version
+  relations ((<<|<=|=|>=|>>), epoch/upstream/revision), [arch] and
+  <profile> qualifiers, | alternatives, Provides virtuals against a
+  dpkg-query-populated installed db. CLI binary name
+  dpkg-checkbuilddeps for drop-in compat; -c/--arch/--dumpdb.
+- Differential-verified against real /usr/bin/dpkg-checkbuilddeps on
+  host: identical unmet-dependency set on a fixture mixing
+  debhelper-compat (= 13) + a nonexistent package.
+- Bugs fixed this session: split_dep_list counted < > as depth chars
+  so >= / <= operators corrupted comma splitting (whole field became
+  one entry); stub integration test replaced with real CLI tests.
+- 4 lib + 2 integration tests, clippy -D warnings clean, fmt clean.
+- Repo initialized + pushed on main (was previously untracked WIP),
+  registered in COMPONENTS.toml + COMPONENTS-ACTIVE.toml, AGENTS.md +
+  AI-AGENT-STATUS.md added, make verify 29 pass / 0 fail.
