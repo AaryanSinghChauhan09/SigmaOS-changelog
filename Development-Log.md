@@ -2090,3 +2090,23 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - 11 AAA integration tests, clippy --all-targets -D warnings clean,
   fmt clean, committed+pushed on main, registered in both registries
   (4,156 entries), make verify 29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-dpkg-buildtree (2026-12-09)
+
+- **Ported `dpkg-buildtree`** (perl, dpkg 1.22.6) to Rust:
+  `/usr/bin/dpkg-buildtree` CLI plus `Dpkg::BuildTree::clean` and
+  `Dpkg::Source::Functions::erasedir` semantics.
+- **41/41 differential scenarios byte-identical** vs real tool —
+  argument loop (clean/-?/--help/--version/unknown/duplicate-command),
+  silent no-op without `debian/control`, unlink-failure tolerance,
+  `debian/tmp` removal via PATH-resolved `rm -rf --` (stubbed rm
+  exit 1/3/0-stubborn/signal-9/missing-PATH), `DPKG_COLORS=always`,
+  unicode args, and deleted-cwd `getcwd()` undef path.
+- **Fidelity quirks replicated**: `$1`-undef sprintf warning +
+  `two commands specified:  and clean` double-space, `$buildtree`
+  undef concat warning at BuildTree.pm line 83, `die` exit =
+  `$!` else `$?>>8` else 255 (ENOTTY=25 after first non-tty
+  diagnostic ioctl), subprocerr exit-status/signal/unknown decode.
+- 8 AAA integration tests, clippy --all-targets -D warnings clean,
+  fmt clean, pushed on main, registered in both registries,
+  make verify 29 pass / 2 expected warns / 0 fail.

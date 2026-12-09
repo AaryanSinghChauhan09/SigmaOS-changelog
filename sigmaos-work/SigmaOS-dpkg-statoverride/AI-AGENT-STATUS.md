@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 2 source file(s), ~782 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** Add generated AI-AGENT-STATUS.md (2026-12-09)
-- **Working tree:** 1 uncommitted change(s)
+- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
+- **Working tree:** clean
 
 ## Connection status
 
@@ -29,6 +29,13 @@ Inspired by: dpkg-statoverride (dpkg)
 - Study the named open-source counterpart(s) for interface,
   edge-case, and packaging conventions; adopt what fits SigmaOS
   identity and record deliberate divergences in the wiki.
+- Debian counterpart: follow Debian packaging and policy
+  conventions where applicable — maintainer-script ordering
+  (preinst/postinst/prerm/postrm), conffile handling,
+  menu/doc registration, and clean upgrade/downgrade paths.
+- dpkg family: mirror `/var/lib/dpkg/{status,info,alternatives,diversions,triggers}`
+  layout, deb822 stanza parsing, conffile md5 semantics, and
+  maintainer-script argument conventions (\$1 = phase).
 Fleet-wide rules (apply to every change in this repo):
 
 - SigmaOS-native code and docs only — no upstream project references;
