@@ -1683,3 +1683,32 @@ scaffold grep now shows ~24 generic-named repos, several already real
   -s/-u/-i/-e/-q/-t/-T outputs and exit codes identical.
 - 4 integration tests, clippy -D warnings clean, fmt clean. Pushed on
   main, registered both registries.
+
+## SigmaOS-dpkg-genbuildinfo — .buildinfo generator
+
+- New component: dpkg-genbuildinfo-compatible .buildinfo builder.
+  .deb filename parser (both real Dpkg::BuildInfo regex patterns),
+  source package field extraction, Checksums-{Md5,Sha1,Sha256}
+  stanzas, Build-Origin (from /etc/dpkg/origins Vendor),
+  Build-Architecture, Build-Date, Build-Tainted-By, and
+  Installed-Build-Depends.
+- Installed-Build-Depends replicates collect_installed_builddeps:
+  transitive dep closure over /var/lib/dpkg/status seeded by all
+  Essential: yes packages + vendor builtin-build-depends
+  (build-essential:native via Debian->Ubuntu hook inheritance),
+  version-pinned "name (= version)" entries, ",\n" separators, last
+  entry comma-free, sorted via BTreeMap.
+- Build-Tainted-By uses real Debian vendor hook semantics:
+  merged-usr-via-aliased-dirs only when /bin|sbin|lib* symlink target
+  is usr<path>; usr-local-* tags require actual regular files
+  (recursive File::Find -f equivalent) under /usr/local/{etc,include,
+  bin,sbin,lib}.
+- Multi-Arch qualifiers (pkg:amd64) stripped from dep names.
+- Differential-verified vs real dpkg-genbuildinfo 1.22.6 on Ubuntu
+  (--build=full): output byte-identical except Build-Date timestamp.
+  Installed-Build-Depends closure matched all ~117 entries exactly.
+- Bugs caught: ",," double-comma from format+separator duplication;
+  dep_fields selection must follow build type (source->Build-Depends,
+  any->+Arch, all->+Indep).
+- 6 tests, clippy -D warnings clean, fmt clean. Repo created + pushed
+  on main, registered both registries, make verify 29 pass / 0 fail.
