@@ -1988,3 +1988,42 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - 12 AAA CLI tests (subprocess against stub PATH), clippy -D warnings
   clean, fmt clean, pushed on main, registered in both registries
   (4154 entries), make verify 29 pass / 2 expected warns / 0 fail.
+
+## 2026-12-09 — SigmaOS-dpkg-maintscript-helper shipped
+
+- **New component**: faithful Rust port of the POSIX-shell
+  `dpkg-maintscript-helper` 1.22.6 — the maintainer-script conffile/
+  symlink transition helper invoked by nearly every Debian package
+  script. Full surface: `rm_conffile`, `mv_conffile`, `symlink_to_dir`,
+  `dir_to_symlink`, `supports`, `_internal_pkg_must_own_file`,
+  `help`/`--help`/`-?`, `--version`.
+- **Architecture**: control flow ported to Rust; identical external
+  pipelines spawned via `sh -c`/argv exec — `dpkg --compare-versions`/
+  `--validate-version`, `dpkg-query -W -f='${Conffiles}'` + `sed`
+  extraction, `dpkg-query -L | grep -F -x` ownership checks, `md5sum`,
+  `find -print0 | xargs -0` recursion into the internal API,
+  `readlink`/`dpkg-realpath` symlink matching, and the
+  `.dpkg-remove`/`.dpkg-backup`/`.dpkg-bak`/`.dpkg-new`/
+  `.dpkg-staging-dir` state machine across preinst/postinst/postrm
+  install/upgrade/configure/purge/abort-* actions.
+- **Deep fidelity work**: dpkg-error.sh diagnostics replicated
+  (badusage/error/warning/debug, DPKG_COLORS tty detection,
+  DPKG_DEBUG gating); `set -e` fatal semantics mapped to exit-code
+  propagation; `DPKG_ROOT` realpath normalization with "/"→"" and
+  export-attribute preservation to children; dash `.`-failure format
+  (`PROG: 607: .: cannot open ...`); `$*` two-argument debug join
+  producing the upstream double-space quirk
+  (`package  'pkg'`); conffile `obsolete` marker handling;
+  `dirname`-relative ABS_SYMLINK_TARGET resolution; the dir→symlink
+  conffile-block and unowned-file error paths.
+- **124/124 differential scenarios identical** vs the real tool —
+  stdout/stderr/rc AND full filesystem manifest (find types/links/
+  content hashes) AND stub dpkg/dpkg-query/dpkg-realpath call logs,
+  across stub-PATH harness covering every command, maintainer script,
+  action, version-gate branch, DPKG_ROOT variant (unset///relative/
+  symlinked), DPKG_DEBUG/DPKG_COLORS, obsolete markers, spaces in
+  paths, dangling symlinks, and error paths.
+- 11 AAA CLI tests (private stub PATH + sandbox), clippy
+  --all-targets -D warnings clean, fmt clean, pushed on main,
+  registered in both registries (4155 entries), make verify
+  29 pass / 2 expected warns / 0 fail.
