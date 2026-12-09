@@ -8,11 +8,11 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-dpkg-buildflags
 - **Description:** (no description)
-- **Implementation:** 1 source file(s), ~2574 LOC
-- **Language:** shell · **Maturity:** unknown
+- **Implementation:** Rust crate — 2 source file(s), ~3987 LOC
+- **Language:** rust · **Maturity:** unknown
 - **Tests:** `tests/` present · **CI workflows:** 0
 - **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
-- **Working tree:** 1888 uncommitted change(s)
+- **Working tree:** 1890 uncommitted change(s)
 
 ## Connection status
 
