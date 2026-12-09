@@ -1537,3 +1537,22 @@ scaffold grep now shows ~24 generic-named repos, several already real
   rollout). Regenerated fleet statuses — 1686 volatile diffs
   (timestamps/dirty-state) restored rather than committed as churn.
 - make verify: 29 pass / 2 expected warns / 0 fail.
+
+## 2026-?? — SigmaOS-dpkg-parsechangelog
+
+- Built SigmaOS-dpkg-parsechangelog: dpkg-parsechangelog-compatible
+  Debian changelog parser — header fields (urgency= + key=value),
+  `* ` bullets with continuations, `-- ` trailer → maintainer/date/
+  unix-timestamp (RFC2822 + days-from-civil, no deps).
+- Outputs: deb822-style metadata (default, Source:/Maintainer:/
+  Timestamp:/Date:), round-trip changelog render, JSON.
+- Differential-verified against REAL dpkg-parsechangelog on host on
+  Ubuntu's acl changelog.Debian.gz: header output byte-identical,
+  timestamp 1727872851 exact match. Only gap: Launchpad-Bugs-Fixed
+  (not present in input file — upstream extension).
+- Bugs caught: `-- ` trailer has leading space in real changelogs
+  (swallowed rest of file as bullet), `key=value` header fields vs
+  `Key: value`, weekday-prefix strip in RFC2822 dates.
+- 6 AAA tests, clippy -D warnings clean. Repo created+pushed (main),
+  registered both registries, AI-AGENT-STATUS.md backfilled.
+- make verify: 29 pass / 2 warns / 0 fail.
