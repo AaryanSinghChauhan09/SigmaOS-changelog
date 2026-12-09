@@ -2027,3 +2027,39 @@ scaffold grep now shows ~24 generic-named repos, several already real
   --all-targets -D warnings clean, fmt clean, pushed on main,
   registered in both registries (4155 entries), make verify
   29 pass / 2 expected warns / 0 fail.
+
+## 2026-12-09 — SigmaOS-dpkg-mergechangelogs shipped
+
+- Ported `dpkg-mergechangelogs` (perl, dpkg 1.22.6) to Rust:
+  `Dpkg::Changelog::Debian` parser (headers, change items, trailers,
+  ancient-format tails, `;; Local variables:`/`vim:` terminators,
+  RCS/`#`/`/* */` comment skipping), `Dpkg::Version`
+  epoch/version/revision comparison, `Time::Piece` strptime
+  trailer-date validation, and the 3-way merge state machine.
+- **Deep fidelity work**: byte-level perl regex transliterations —
+  the trailer pattern's `qr<...>` delimiters make `\<`/`\>` LITERAL
+  angle brackets (not word boundaries); header regex requires
+  literal spaces in x-mode; ancient-delimiter branches verified
+  against host perl; `$.` = tail-line count + 1 only when
+  `file_slurp` reads content; concat warnings are NOT deduplicated
+  and carry `, <FILEHANDLE> line N.` suffixes; `Dpkg::Version::new`
+  epoch split needs non-empty rest; `version_check` charset;
+  undef-version warnings at Version.pm:105/112 and Debian.pm:410;
+  `Algorithm::Merge` absent → fallback `merge()` emits conflict
+  blocks for change data WITHOUT exit 1 (only trailer/header/tail
+  conflicts via merge_conflict set it); misplaced trailers still
+  overwrite the trailer part and drain @blanklines into
+  blank_after_changes (extend_part, not assignment); `$!`-based die
+  exits (25 ENOTTY first-diagnostic, EISDIR=21 dir close).
+- **103/103 differential scenarios identical** vs real
+  dpkg-mergechangelogs — stdout/stderr/rc across merges, conflicts,
+  options (Getopt posix_default/bundling_values/no_ignorecase
+  quirks: `--m` prefix works, `--merge-p` fails, `-mm` errors),
+  malformed headers/trailers/dates, ancient tails, editor
+  modelines, gzip/bz2/xz/lzma decompression, stdin `-`, out-file
+  variants, CRLF/latin-1/non-ASCII content, and version-ordering
+  edge cases (epoch, ~, revision, UNRELEASED).
+- 17 AAA integration tests spawning the built binary, clippy
+  --all-targets -D warnings clean, fmt clean, pushed on main,
+  registered in both registries, make verify 29 pass / 2 expected
+  warns / 0 fail.
