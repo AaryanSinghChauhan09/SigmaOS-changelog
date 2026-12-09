@@ -2141,3 +2141,63 @@ scaffold grep now shows ~24 generic-named repos, several already real
   socketpair frontend protocol tests), clippy --all-targets
   -D warnings clean, fmt clean, pushed on main (c6814fc),
   COMPONENT.toml provides list completed for the whole suite.
+
+## SigmaOS-mmdebstrap — Rollback & Cross-Arch Staging (2026-12-09)
+
+- **Added RAII `InstallRollbackGuard`**: Any failure during rootfs
+  staging or package acquisition/extraction/configuration (`apt-get
+  update`, `apt-get install --download-only`, `dpkg-deb --extract`,
+  `dpkg --unpack`, `dpkg --configure`) automatically rolls back and
+  removes the partial target directory.
+- **Added Cross-Architecture QEMU User-Mode Staging**: Replaced
+  native-only arch guard with `resolve_arch_emulator` mapping
+  Debian architectures (`amd64`, `arm64`, `armhf`, `armel`, `i386`,
+  `riscv64`, `ppc64el`, `s390x`) to `qemu-*-static`, locating the
+  host emulator, and staging it into `usr/bin/` inside the target
+  rootfs (failing fast with an explicit error if missing).
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 13 unit
+  tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
+  pushed on `main` (`3d2fad2`).
+
+
+## SigmaOS-debconf — dpkg-preconfigure + dpkg-reconfigure (2026-12-09)
+
+- **Ported the last two debconf-suite tools** — `dpkg-preconfigure`
+  (183 lines) and `dpkg-reconfigure` (201 lines) — completing the
+  entire Debian debconf toolset in Rust. ~1,300 new lines plus a
+  faithful `Template::load` port and a generic spec-driven
+  Getopt::Long parser.
+- **Differential vs real perl tools: 13/13 preconfigure and 15/15
+  reconfigure scenarios byte-identical** (stdout/stderr/rc +
+  config.dat/templates.dat state) under a fakeroot+mount-ns harness
+  with mock apt-extracttemplates/dpkg/dpkg-query.
+- **Bugs found & fixed via diffing**: perl `for my $x (@a)` aliases
+  array elements — `Config::load` permanently writes the DPKG_ROOT
+  prefix into `@config_files`, so the second `Db->load` (inside
+  run_external) double-prefixes and dies "No config file found"
+  (exit $!=2). Replicated exactly, including getpwuid-based
+  `~/.debconfrc` and the `$!`-suffixed die paths.
+- `Command::output()` pipes stderr — real tools inherit it; fixed
+  in both batch runner and perl-backtick emulation (metachar set
+  incl. parens verified empirically). `unlink $template` is
+  unconditional before the `$@` check. cdebconf `exec` failure is
+  a warn-and-continue, not a die. `length(undef)` does NOT warn
+  under `use warnings` (5.38).
+- New `getopt::config_getopt_flags`: `!`-negation registers
+  `no<name>`+`no-<name>` keys, case-insensitive unique-prefix
+  abbrev, ambiguous-abbrev canonical collapse, bundling shorts —
+  `--no`, `--norel`, `--unseenonly` edges verified against live
+  perl probes.
+- `Template::load` port: `$/="\n\n"` paragraph records include the
+  trailing separator, `$.` = paragraph count, extended_ fields,
+  duplicate-field die at Template.pm:130, unknown-field warn.
+- Gates: clippy -D warnings clean, fmt clean, 62 tests pass
+  (11 new AAA), all prior suites re-verified (39/39, 48/48,
+  36/36, 75/75, 67/67), make verify 29/2/0. Pushed e8b5e14 +
+  580f86c; meta registry f9907ffe11.
+- **Debian suite status: COMPLETE** — debconf, debconf-communicate,
+  get/set-selections, copydb, show, escape, apt-progress,
+  dpkg-preconfigure, dpkg-reconfigure all ported + verified.
+  Remaining gaps: dpkg-split/dpkg-deb/dpkg-query (C binaries),
+  dpkg-gensymbols/dpkg-shlibdeps (Dpkg::Shlibs ~1,900 lines).
