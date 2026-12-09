@@ -1595,3 +1595,23 @@ scaffold grep now shows ~24 generic-named repos, several already real
   in COMPONENTS.toml (engine=packaging, category=System,
   inspirations=dpkg-genchanges (dpkg-dev)). make verify green
   (4,135 entries, 0 fail).
+
+## 2026-12-09 — SigmaOS-dpkg-source
+
+- Built SigmaOS-dpkg-source: dpkg-source -b-compatible source package
+  builder — debian/source/format detection (3.0 native/quilt),
+  orig tarball resolution (pkg_upstream.orig.tar.* in src or parent),
+  whole-tree native tar.xz or ./debian quilt tar.xz, .dsc with
+  source-field whitelist + Package-List + Sha1/Sha256/Files checksums.
+- Collision note: parallel agent shipped SigmaOS-dpkg-genchanges
+  mid-session; reverted my duplicate WIP to their (better) impl.
+- Real-tool differential: ran REAL dpkg-source -b on fixture →
+  matched .dsc structure (field order, Package-List section/priority
+  source-stanza fallback). Then REAL dpkg-source -x extracted MY
+  output cleanly — full interop proven.
+- Bugs caught: tar checksum must be computed over space-filled chksum
+  field; ustar version "00"; collect_tree rel paths broke on nested
+  dirs (flat extraction); quilt tarball name uses -debian.tar.xz
+  (dash) not _debian; native tarball is WHOLE tree not just debian/.
+- 5 AAA tests, clippy -D warnings clean. Repo pushed (main),
+  registered both registries, make verify 29 pass / 0 fail.
