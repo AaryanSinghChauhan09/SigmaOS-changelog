@@ -1754,3 +1754,28 @@ scaffold grep now shows ~24 generic-named repos, several already real
   <cross> drop, -D/-U/-V/-v, udeb, error paths incl. exit codes.
 - 6 AAA tests, clippy -D warnings clean, fmt clean. Pushed on main,
   registered both registries, make verify 29 pass / 0 fail (4142).
+
+## SigmaOS-dpkg-divert — diversion database manager
+
+- New component: dpkg-divert-compatible file diversion manager.
+  /var/lib/dpkg/diversions 3-line entries (original, divert-to,
+  package or ':' for local), all commands: add (default)/--remove/
+  --list [glob]/--listpackage/--truename.
+- Options: --package/--local/--divert/--rename/--no-rename/--test/
+  --quiet/--admindir/--instdir/--root with real parse-order semantics
+  (--root resets admindir to <root>/var/lib/dpkg when parsed after
+  --admindir; --instdir prefixes rename file ops).
+- Atomic writes via diversions-new + rename; --rename moves
+  original aside to divert-to (and back on remove), skipping
+  nonexistent paths like the real tool.
+- Error taxonomy verified: clash on duplicate original (any scope),
+  "mismatch on package" vs "mismatch on divert-to" with real
+  when-removing/found wording, "No diversion «any diversion of F»",
+  exit code 2, unconditional --no-rename default-change warning
+  preceding errors, Unicode quotes in action messages, LOCAL
+  listpackage output for local diversions.
+- Differential-verified vs real dpkg-divert on 20+ scenarios incl.
+  DB bytes, filesystem rename round-trips, glob --list patterns —
+  all identical.
+- 6 AAA tests, clippy -D warnings clean, fmt clean. Pushed on main,
+  registered both registries.
