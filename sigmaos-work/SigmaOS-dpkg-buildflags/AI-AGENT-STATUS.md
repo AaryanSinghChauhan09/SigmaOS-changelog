@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** 1 source file(s), ~2574 LOC
 - **Language:** shell · **Maturity:** unknown
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** Log SigmaOS-dpkg-mergechangelogs ship (103/103 differential) (2026-12-09)
-- **Working tree:** 1887 uncommitted change(s)
+- **Last commit:** docs: refresh AI-AGENT-STATUS.md (generated status, connections, agent rules) (2026-12-09)
+- **Working tree:** 1888 uncommitted change(s)
 
 ## Connection status
 
