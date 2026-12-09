@@ -1481,3 +1481,19 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - These were the last "thin" repos in the fleet; remaining zero-LOC repos
   are vendored upstream trees (bash/blender source layouts) or pure
   meta/docs declarations — intentional, not stubs.
+
+## Debian-inspiration sweep #2 (2026-12-09 ~00:10)
+
+- Scanned all 166 shell scripts mentioning pacman fleet-wide. Of the 58
+  without apt/dpkg references, audited each: the vast majority are
+  pacman-domain by design (SigmaOS-userland pkg-*/update-* managers,
+  sigmaos-apply-pacman, ISO builder archiso tools, SigmaOS-pkgs repo
+  tooling) — adding apt fallback there would be wrong.
+- Remaining pacman mentions in other scripts are comments/warning text
+  only (gaming installers, wallpaper-set hints) — no functional gap.
+- One live fix: SigmaOS-agent-cli/bin/sigmaos-local-ai ollama install now
+  tries `apt-get install -y ollama` between pacman and the upstream
+  install.sh fallback (committed; repo is archived → local-only).
+- Conclusion: pacman→apt/dpkg portability gap is closed fleet-wide.
+  Debian surface (apt/dpkg/debconf/debootstrap + 30 satellites) verified
+  green earlier this session.
