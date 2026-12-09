@@ -67,6 +67,13 @@ impl Changelog {
                     }
                     md.push('\n');
                 }
+                if !entry.deprecated.is_empty() {
+                    md.push_str("### Deprecated\n");
+                    for item in &entry.deprecated {
+                        md.push_str(&format!("- {}\n", item));
+                    }
+                    md.push('\n');
+                }
                 if !entry.fixed.is_empty() {
                     md.push_str("### Fixed\n");
                     for item in &entry.fixed {
@@ -169,9 +176,9 @@ mod tests {
             version: "2024.12.01".to_string(),
             date: Utc::now(),
             added: vec!["Feature A".to_string()],
+            deprecated: vec!["Old API".to_string()],
             fixed: vec!["Bug B".to_string()],
             changed: vec![],
-            deprecated: vec![],
             removed: vec![],
             security: vec![],
         };
@@ -180,6 +187,8 @@ mod tests {
         assert!(md.contains("## 2024.12.01"));
         assert!(md.contains("Feature A"));
         assert!(md.contains("Bug B"));
+        assert!(md.contains("### Deprecated"));
+        assert!(md.contains("Old API"));
     }
 
     #[test]
