@@ -1,0 +1,13 @@
+[package]
+name = "sigmaos-dpkg-buildflags"
+version = "0.1.0"
+edition = "2021"
+description = "dpkg-buildflags-compatible build flags query/export tool"
+license = "GPL-3.0-or-later"
+
+[[bin]]
+name = "sigmaos-dpkg-buildflags"
+path = "src/main.rs"
+
+[dependencies]
+regex = "1"
