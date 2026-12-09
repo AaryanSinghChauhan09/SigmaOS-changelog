@@ -1663,3 +1663,23 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - 3 integration tests (fixture races fixed via per-test dirs), clippy
   -D warnings clean, fmt clean. Repo pushed on main, registered in
   both registries, make verify 29 pass / 0 fail (4139 entries).
+
+## SigmaOS-dpkg-architecture — Debian arch variable tool
+
+- New component: full 206-entry Debian architecture table extracted
+  empirically from the real dpkg-architecture on host (all OS ports +
+  libc variants, dpkg native table order preserved for -L).
+- Commands: -l/-L/-e/-i/-q/-s/-u, -a/-t/-A/-T, -W/-B/-E filters,
+  --print-format shell|make; target defaults to host like real tool.
+- Reverse GNU-type->arch resolution replicates dpkg semantics:
+  exact gnu_type match, else cpu+gnu_system joint match — verified
+  i386-linux-gnu -> i386 (not uclibc-linux-i386), x86_64 -> amd64.
+- Wildcard matcher implements real dpkg forms only (any, <os>-any,
+  any-<arch>, <os>-<arch>, exact) — discovered bare */? globbing is
+  NOT supported by the real tool.
+- -e/-i are silent on match (verified), error exit code 25, gnu-type
+  mismatch warning deduplicated to once per process.
+- Differential sweep: 206/206 arches -l byte-identical; -L/-W/-B/-E/
+  -s/-u/-i/-e/-q/-t/-T outputs and exit codes identical.
+- 4 integration tests, clippy -D warnings clean, fmt clean. Pushed on
+  main, registered both registries.
