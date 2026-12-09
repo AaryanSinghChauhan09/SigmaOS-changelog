@@ -1466,3 +1466,18 @@ scaffold grep now shows ~24 generic-named repos, several already real
   status file, pushed). Archived-repo commits stay local by design.
 - One stray index.lock (SigmaOS-bsd-free) from a killed serial sweep —
   self-heals on next git op; flagged for cleanup if it persists.
+
+## Debian-inspired wrapper upgrade (2026-12-08 ~23:55)
+
+- Audited Debian surface: SigmaOS-apt (1096 LOC), SigmaOS-dpkg (5225 LOC,
+  60 tests), plus ~30 apt-* satellite repos — all real, tested, green.
+- Found 38 app-integration repos sharing an identical pacman-only wrapper
+  (bin/sigmaos-<app>: install/deploy/status/reset/open). Upgraded all to
+  Debian-family aware: install path falls back to `apt-get install -y` +
+  `dpkg -s` when pacman/sigmaos-pacman absent; status check falls back to
+  `dpkg -s`. pacman path byte-identical.
+- bash -n clean on all 38; live status smoke test OK; committed + pushed
+  per repo (SigmaOS-timer needed a rebase — remote had absorbed timer2).
+- These were the last "thin" repos in the fleet; remaining zero-LOC repos
+  are vendored upstream trees (bash/blender source layouts) or pure
+  meta/docs declarations — intentional, not stubs.
