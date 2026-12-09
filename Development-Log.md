@@ -1903,3 +1903,20 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - Both: AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
   registered in both registries (4151 entries), make verify
   29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-dpkg-buildapi shipped (2026-12-09)
+
+- **dpkg-buildapi**: build-API-level reporter — lazy Dpkg::Control::Info
+  parse (env DPKG_BUILD_API short-circuits before control is read),
+  deb822 subset (case-insensitive fields, # comments, continuations,
+  duplicate-field + missing Source/Package/Architecture stanza errors
+  with exact line numbers), Dpkg::Deps subset (comma/pipe alternatives,
+  (= rel ver) versions, [arch] wildcards via sigmaos-dpkg-architecture,
+  <profile> always-inactive), unparseable-dep → warning + whole list
+  discarded, perl die exit codes (25 first diagnostic / 2 after
+  warning), version-equality conflict check ("01"=="1", "1"!="1.0").
+- **82/82 differential scenarios identical** vs real dpkg-buildapi
+  1.22.6 incl. DEB_HOST_ARCH override and DPKG_BUILD_PROFILES inertness.
+- 3 AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
+  registered in both registries (4152 entries), make verify
+  29 pass / 2 expected warns / 0 fail.
