@@ -1880,3 +1880,26 @@ scaffold grep now shows ~24 generic-named repos, several already real
   vs real dpkg-vendor 1.22.6.
 - Both: AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
   registered in both registries (4149 entries), make verify green.
+
+## SigmaOS-dpkg-distaddfile + SigmaOS-debian-distro-info shipped (2026-12-09)
+
+- **dpkg-distaddfile**: debian/files dist-list entry manager —
+  whitespace-exact parse grammar (one literal space between first three
+  fields, \s+ before attrs), filename regexes, duplicate warnings,
+  filename-sorted atomic .new+rename writes, debian/control lock-file
+  requirement, errno-text diagnostics without (os error N). **22/22
+  differential scenarios identical** vs real dpkg-distaddfile.
+- **debian-distro-info**: release-database query tool reading
+  /usr/share/distro-info/debian.csv — stable/oldstable (release-order
+  with eol-active scan), testing (max created unreleased), devel=sid,
+  supported/LTS/ELTS/unsupported tier filters, --alias codename→alias
+  resolution at arbitrary --date, -y/--days milestone deltas,
+  getopt-long unambiguous-prefix matching, optional-argument --days,
+  parse-time series/codename ^[a-z]+$ charset validation in argv order,
+  full diagnostic set + exit codes. Outdated-data window replicated:
+  date >= earliest release and < latest eol. **135/135 differential
+  scenarios identical** vs real debian-distro-info (incl. historical
+  dates back to buzz 1996).
+- Both: AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
+  registered in both registries (4151 entries), make verify
+  29 pass / 2 expected warns / 0 fail.
