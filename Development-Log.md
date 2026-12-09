@@ -1779,3 +1779,425 @@ scaffold grep now shows ~24 generic-named repos, several already real
   all identical.
 - 6 AAA tests, clippy -D warnings clean, fmt clean. Pushed on main,
   registered both registries.
+
+## 2026-12-09 — SigmaOS-dpkg-statoverride shipped
+
+- Real `dpkg-statoverride`-compatible stat override DB manager (`/var/lib/dpkg/statoverride`, `user group mode path` lines).
+- Reverse-engineered semantics from real tool 1.22.x: dup-check BEFORE user/group/mode validation; mode = octal ≤0o7777 canonicalized via %o (leading zeros stripped); `--add`/`--remove` greedily consume all remaining argv; `--list` exits 1 on zero matches; `--quiet` suppresses runtime warnings but NOT the force-add notice or parse-time deprecation warning.
+- Full dpkg force table (29 names) incl. functional `statoverride-add` (replace+warn) and `statoverride-remove` (ignore-missing); bare `--force` deprecation warning; `--no-force`/`--refuse` consume next arg as CSV.
+- **36/36 differential scenarios identical** vs real tool (messages, exit codes, DB contents). Known divergence: multi-entry order is insertion order vs real internal hash order (documented).
+- 5 AAA tests, clippy -D warnings clean. Pushed on main; registered in COMPONENTS.toml + COMPONENTS-ACTIVE.toml; make verify 29 pass / 0 fail (4144 entries).
+
+## 2026-12-09 — SigmaOS-dpkg-trigger shipped
+
+- Real `dpkg-trigger`-compatible explicit trigger activation: `triggers/Unincorp` `name party…` records with prepend-dedup merge, `-` party for --no-await.
+- Reverse-engineered from real tool + `/usr/share/doc/dpkg/spec/triggers.txt`: await/no-await last-flag-wins (default await), --by-package or maintainer-script context, --check-supported (Unincorp existence → rc 0/1), --no-act, --admindir/--root parse-order reset, missing-Unincorp silent no-op transitional state.
+- Validation matched byte-for-byte: trigger names = nonempty printable non-whitespace ASCII; package names = letters/digits/-+._ with real "illegal awaited package name" error text; "takes one argument, the trigger name".
+- **23/23 differential scenarios identical** vs real dpkg-trigger 1.22.x. Documented divergences: --no-act validates without writing (real binary segfaults — rc 139 reproduced); DPKG_MAINTSCRIPT_PACKAGE accepted as awaiter fallback.
+- 4 AAA tests, clippy -D warnings clean. Pushed on main; registered (4145 entries); make verify 29 pass / 0 fail.
+
+## SigmaOS-update-alternatives shipped (2026-12-09)
+
+- Full update-alternatives(8) port: admindir state files
+  (/var/lib/dpkg/alternatives/<name>), /etc/alternatives symlinks,
+  auto/manual modes, slave link groups, priorities.
+- Format reverse-engineered from real 1.22.x: mode line, master link,
+  slave name/link pairs, blank, then per-alt path+priority+N slave
+  targets sorted by path (no inter-alt blanks, one trailing blank).
+- Best-pick semantics probed: max priority; ties keep the incumbent
+  (current symlink target wins); else first in file order.
+- Link chain: public link -> <altdir>/<name> -> alternative; both
+  .dpkg-tmp symlinks created then renamed (orphan tmp on mid-failure,
+  no adm write).
+- Slave lifecycle: empty slave target REMOVES both slave symlinks;
+  missing target file -> skip-creation warning.
+- Log semantics: "run with ..." + action lines buffered and flushed
+  ONLY on success; read-only commands never log; --remove of missing
+  group is a silent unlogged no-op; status lines logged only on mode
+  transitions; "updated to point" only on target change.
+- Error taxonomy: getopt-style (no "error:", + --help hint) for
+  unknown option/missing args/bad priority/slave validation
+  (<link>/<name> primary-slave clash, duplicate slave link/name);
+  "error:" without hint for unknown argument/trailing args.
+- --remove of current value switches group to auto with
+  "removing manually selected alternative" message; --set/--auto
+  print "using ..." only when the pointer changes.
+- Differential-verified vs real update-alternatives: 18/18 scenario
+  sequences identical (stdout/stderr/rc/filesystem/log bytes).
+- 9 AAA integration tests, clippy -D warnings clean, fmt clean.
+  Pushed on main, registered both registries. make verify green.
+
+## SigmaOS-dpkg-name shipped (2026-12-09)
+
+- `dpkg-name`-compatible .deb/.udeb renamer to the underscores convention
+  `<pkg>_<version-no-epoch>_<arch>.<Package-Type|deb>`; control fields read
+  from the archive's `control.tar` via sigmaos-dpkg-scan path-dep, host
+  arch via sigmaos-dpkg-architecture.
+- Options decoded from the real perl source: `-a/--no-architecture`,
+  `-o/--overwrite`, `-k/--symlink`, `-s/--subdir [dir]` (dir operand
+  consumed only when it is an existing directory), `-c/--create-dir`,
+  `-?/--help`, `-v/--version`. Short options are PREFIX regex matches
+  (`-cv` = `-c`, `-vs` = version); long options exact only.
+- Subdir layout: Section missing → `no-section` + warning; flat sections
+  (no-section/contrib/non-free) → `<sec>/binary-<arch>`; everything else →
+  `unstable/binary-<arch>/<sec>`; nonexistent target dir → fatal
+  "no such directory …, try --create-dir (-c) option".
+- Diagnostics info:/warning:/error: in chronological order; error is
+  fatal and suppresses later diagnostics.
+- **Exit-code quirk replicated**: real `error()` is perl `die` — exit =
+  leftover `$!`/`$?`. First `report()` call does a tty ioctl leaving
+  `$!`=ENOTTY(25); a failed `-d` stat leaves ENOENT(2). Verified:
+  error-as-first-diagnostic → 25, error after a prior warning → 2.
+- Corrupt archives: empty file → `dpkg-deb: error: unexpected end of
+  file in archive magic version number`; non-empty wrong magic →
+  `'X' is not a Debian format archive`; then `no Package field found …
+  skipping package` warning, exit 0.
+- Differential-verified vs real dpkg-name 1.22.x: **11/11 scenario
+  sequences identical** (stdout, stderr, rc, filesystem state).
+- 5 AAA integration tests (equivs build_deb fixtures), clippy
+  -D warnings clean, fmt clean. Pushed on main, registered in
+  COMPONENTS.toml + COMPONENTS-ACTIVE.toml (4147 entries),
+  make verify 29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-dpkg-realpath + SigmaOS-dpkg-vendor shipped (2026-12-09)
+
+- **dpkg-realpath**: faithful Rust port of the reference POSIX-shell
+  canonicalizer — cwd-relative resolution, ./.. collapse, 25-level
+  symlink guard (absolute targets reset to root), .. clamping,
+  literal (component-unaware) root-prefix rejection, --instdir/--root/
+  DPKG_ROOT root normalization via canonicalize, -z NUL output.
+  Replicated shell quirks: `--` consumes next arg literally then keeps
+  parsing; missing option values / trailing `--` → dash's
+  `shift: can't shift that many` rc=2. **51/51 scenarios identical**
+  vs real dpkg-realpath 1.22.6.
+- **dpkg-vendor**: origins-dir resolution (DPKG_ORIGINS_DIR override),
+  full get_vendor_file candidate algorithm (non-alnum runs→`-`, four
+  case variants, deprecated no-remap + space→dash compat names with
+  the deprecation warning), is/derives-from/query with Parent-chain
+  walk, DEB_VENDOR + --vendor precedence, empty-name→default fallback.
+  Perl fidelity: lc(undef) warnings at exact script lines 92/95/98,
+  error() die-exit 25, usageerr exit 2. **37/37 scenarios identical**
+  vs real dpkg-vendor 1.22.6.
+- Both: AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
+  registered in both registries (4149 entries), make verify green.
+
+## SigmaOS-dpkg-distaddfile + SigmaOS-debian-distro-info shipped (2026-12-09)
+
+- **dpkg-distaddfile**: debian/files dist-list entry manager —
+  whitespace-exact parse grammar (one literal space between first three
+  fields, \s+ before attrs), filename regexes, duplicate warnings,
+  filename-sorted atomic .new+rename writes, debian/control lock-file
+  requirement, errno-text diagnostics without (os error N). **22/22
+  differential scenarios identical** vs real dpkg-distaddfile.
+- **debian-distro-info**: release-database query tool reading
+  /usr/share/distro-info/debian.csv — stable/oldstable (release-order
+  with eol-active scan), testing (max created unreleased), devel=sid,
+  supported/LTS/ELTS/unsupported tier filters, --alias codename→alias
+  resolution at arbitrary --date, -y/--days milestone deltas,
+  getopt-long unambiguous-prefix matching, optional-argument --days,
+  parse-time series/codename ^[a-z]+$ charset validation in argv order,
+  full diagnostic set + exit codes. Outdated-data window replicated:
+  date >= earliest release and < latest eol. **135/135 differential
+  scenarios identical** vs real debian-distro-info (incl. historical
+  dates back to buzz 1996).
+- Both: AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
+  registered in both registries (4151 entries), make verify
+  29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-dpkg-buildapi shipped (2026-12-09)
+
+- **dpkg-buildapi**: build-API-level reporter — lazy Dpkg::Control::Info
+  parse (env DPKG_BUILD_API short-circuits before control is read),
+  deb822 subset (case-insensitive fields, # comments, continuations,
+  duplicate-field + missing Source/Package/Architecture stanza errors
+  with exact line numbers), Dpkg::Deps subset (comma/pipe alternatives,
+  (= rel ver) versions, [arch] wildcards via sigmaos-dpkg-architecture,
+  <profile> always-inactive), unparseable-dep → warning + whole list
+  discarded, perl die exit codes (25 first diagnostic / 2 after
+  warning), version-equality conflict check ("01"=="1", "1"!="1.0").
+- **82/82 differential scenarios identical** vs real dpkg-buildapi
+  1.22.6 incl. DEB_HOST_ARCH override and DPKG_BUILD_PROFILES inertness.
+- 3 AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
+  registered in both registries (4152 entries), make verify
+  29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-deb-systemd-helper shipped (2026-12-09)
+
+- **deb-systemd-helper**: maintainer-script helper for systemd unit
+  enable state on machines without systemd (or inside DPKG_ROOT
+  chroots). All actions ported: enable/disable/purge/reenable/mask/
+  unmask/is-enabled/was-enabled/debian-installed/update-state, incl. the
+  systemctl --preset path when a systemctl binary is present.
+- **Link-closure semantics reverse-engineered from the reference Perl**:
+  WantedBy→.wants / RequiredBy→.requires under
+  /etc/systemd/<instance>/, Also= recursion with @visited dedup,
+  Alias= links, template DefaultInstance handling, and upstream's
+  capture-variable quirks replicated (quoted WantedBy= drops the
+  .wants suffix into a `plain2.target/` path; quoted Alias= emits a
+  literal `"` directory).
+- **State model**: `<unit>.dsh-also` files record rootless
+  /etc/systemd/... links; per-link state files under
+  var/lib/systemd/deb-systemd-helper-{enabled,user-helper-enabled,masked}/
+  with tempfile+rename atomic writes (`.stateXXXXX.tmp`, perl tempfile
+  charset incl. `_`). update-state writes the raw closure WITH
+  duplicates; enable dedups via record_in_statefile. mask/unmask
+  symlink /dev/null into /etc/systemd/<instance>/ with rmdir_if_empty.
+- **CLI/env fidelity**: Getopt::Long unambiguous-prefix matching
+  (--quiet/--user/--system take no arg, --user=x → "does not take an
+  argument", -q/--q → quiet, -qs → unknown option qs),
+  DPKG_MAINTSCRIPT_PACKAGE gate ("was not called from dpkg" rc1),
+  unknown action → rc0 silent, no-args 2-line message, and the
+  `_DEB_SYSTEMD_HELPER_DEBUG` perl numify warning path
+  (`Argument "x" isn't numeric in numeric ne (!=) at PROG line 145.`)
+  with per-process warning deduplication. Data::Dumper debug bytes
+  matched. Perl `$1` reuse between blocks replicated.
+- **84/84 differential scenarios identical** vs real deb-systemd-helper
+  — stdout/stderr/exit codes AND full DPKG_ROOT filesystem state
+  (twin sandboxes, symlink-aware tree compare) across enable/disable/
+  purge/reenable/is-enabled/was-enabled/debian-installed/update-state/
+  mask/unmask, Also= cycles, template units, --user, quoted-kv capture
+  bugs, debug output, and the systemctl-preset path.
+- 10 AAA tests (env-var serialization via global lock), clippy
+  -D warnings clean, fmt clean, pushed on main, registered in both
+  registries (4153 entries), make verify 29 pass / 2 expected warns /
+  0 fail.
+
+## SigmaOS-deb-systemd-invoke shipped (2026-12-09)
+
+- **deb-systemd-invoke**: maintainer-script wrapper around systemctl
+  respecting policy-rc.d under DPKG_ROOT. Full action surface:
+  start/restart (is-enabled /enabled/ substring + is-active filtering),
+  stop, daemon-reload/daemon-reexec (per-user-instance dbus calls and
+  --no-dbus SIGHUP/SIGRTMIN+25 kill paths), exec pass-through for all
+  other actions.
+- **Deep fidelity work**: Getopt::Long case-insensitive unambiguous-
+  prefix matching with permutation (--User/--us/-u/-user all resolve;
+  unknown options dropped from @ARGV; `=value` on flags errors with the
+  canonical name); `@ARGV<2` checked pre-Getopt on raw argv; perl
+  system()/backtick/$?/`$!` semantics (signal death reads as exit 0;
+  die exits `$!` else `$?>>8` — "Could not execute systemctl:" line 148);
+  exec failure warns `Can't exec` and exits 0; the @start_units
+  cross-instance accumulation bug (user@1001 start call gets duplicated
+  units); undef-$action uninitialized warnings at the reference script's
+  exact lines (115/152/160/168).
+- **94/94 differential scenarios identical** vs real deb-systemd-invoke —
+  stdout/stderr/rc AND the complete systemctl/policy-rc.d/kill call log
+  across stub-PATH harness covering all actions, policy rc 0/42/101/104/
+  signal, version gates (248/249/empty/no-paren), multi-instance user
+  mode, metachar units, DPKG_ROOT variants, and missing-systemctl PATH.
+- 12 AAA CLI tests (subprocess against stub PATH), clippy -D warnings
+  clean, fmt clean, pushed on main, registered in both registries
+  (4154 entries), make verify 29 pass / 2 expected warns / 0 fail.
+
+## 2026-12-09 — SigmaOS-dpkg-maintscript-helper shipped
+
+- **New component**: faithful Rust port of the POSIX-shell
+  `dpkg-maintscript-helper` 1.22.6 — the maintainer-script conffile/
+  symlink transition helper invoked by nearly every Debian package
+  script. Full surface: `rm_conffile`, `mv_conffile`, `symlink_to_dir`,
+  `dir_to_symlink`, `supports`, `_internal_pkg_must_own_file`,
+  `help`/`--help`/`-?`, `--version`.
+- **Architecture**: control flow ported to Rust; identical external
+  pipelines spawned via `sh -c`/argv exec — `dpkg --compare-versions`/
+  `--validate-version`, `dpkg-query -W -f='${Conffiles}'` + `sed`
+  extraction, `dpkg-query -L | grep -F -x` ownership checks, `md5sum`,
+  `find -print0 | xargs -0` recursion into the internal API,
+  `readlink`/`dpkg-realpath` symlink matching, and the
+  `.dpkg-remove`/`.dpkg-backup`/`.dpkg-bak`/`.dpkg-new`/
+  `.dpkg-staging-dir` state machine across preinst/postinst/postrm
+  install/upgrade/configure/purge/abort-* actions.
+- **Deep fidelity work**: dpkg-error.sh diagnostics replicated
+  (badusage/error/warning/debug, DPKG_COLORS tty detection,
+  DPKG_DEBUG gating); `set -e` fatal semantics mapped to exit-code
+  propagation; `DPKG_ROOT` realpath normalization with "/"→"" and
+  export-attribute preservation to children; dash `.`-failure format
+  (`PROG: 607: .: cannot open ...`); `$*` two-argument debug join
+  producing the upstream double-space quirk
+  (`package  'pkg'`); conffile `obsolete` marker handling;
+  `dirname`-relative ABS_SYMLINK_TARGET resolution; the dir→symlink
+  conffile-block and unowned-file error paths.
+- **124/124 differential scenarios identical** vs the real tool —
+  stdout/stderr/rc AND full filesystem manifest (find types/links/
+  content hashes) AND stub dpkg/dpkg-query/dpkg-realpath call logs,
+  across stub-PATH harness covering every command, maintainer script,
+  action, version-gate branch, DPKG_ROOT variant (unset///relative/
+  symlinked), DPKG_DEBUG/DPKG_COLORS, obsolete markers, spaces in
+  paths, dangling symlinks, and error paths.
+- 11 AAA CLI tests (private stub PATH + sandbox), clippy
+  --all-targets -D warnings clean, fmt clean, pushed on main,
+  registered in both registries (4155 entries), make verify
+  29 pass / 2 expected warns / 0 fail.
+
+## 2026-12-09 — SigmaOS-dpkg-mergechangelogs shipped
+
+- Ported `dpkg-mergechangelogs` (perl, dpkg 1.22.6) to Rust:
+  `Dpkg::Changelog::Debian` parser (headers, change items, trailers,
+  ancient-format tails, `;; Local variables:`/`vim:` terminators,
+  RCS/`#`/`/* */` comment skipping), `Dpkg::Version`
+  epoch/version/revision comparison, `Time::Piece` strptime
+  trailer-date validation, and the 3-way merge state machine.
+- **Deep fidelity work**: byte-level perl regex transliterations —
+  the trailer pattern's `qr<...>` delimiters make `\<`/`\>` LITERAL
+  angle brackets (not word boundaries); header regex requires
+  literal spaces in x-mode; ancient-delimiter branches verified
+  against host perl; `$.` = tail-line count + 1 only when
+  `file_slurp` reads content; concat warnings are NOT deduplicated
+  and carry `, <FILEHANDLE> line N.` suffixes; `Dpkg::Version::new`
+  epoch split needs non-empty rest; `version_check` charset;
+  undef-version warnings at Version.pm:105/112 and Debian.pm:410;
+  `Algorithm::Merge` absent → fallback `merge()` emits conflict
+  blocks for change data WITHOUT exit 1 (only trailer/header/tail
+  conflicts via merge_conflict set it); misplaced trailers still
+  overwrite the trailer part and drain @blanklines into
+  blank_after_changes (extend_part, not assignment); `$!`-based die
+  exits (25 ENOTTY first-diagnostic, EISDIR=21 dir close).
+- **103/103 differential scenarios identical** vs real
+  dpkg-mergechangelogs — stdout/stderr/rc across merges, conflicts,
+  options (Getopt posix_default/bundling_values/no_ignorecase
+  quirks: `--m` prefix works, `--merge-p` fails, `-mm` errors),
+  malformed headers/trailers/dates, ancient tails, editor
+  modelines, gzip/bz2/xz/lzma decompression, stdin `-`, out-file
+  variants, CRLF/latin-1/non-ASCII content, and version-ordering
+  edge cases (epoch, ~, revision, UNRELEASED).
+- 17 AAA integration tests spawning the built binary, clippy
+  --all-targets -D warnings clean, fmt clean, pushed on main,
+  registered in both registries, make verify 29 pass / 2 expected
+  warns / 0 fail.
+
+## SigmaOS-dpkg-buildflags (2026-12-09)
+
+- **Ported `dpkg-buildflags`** (perl, dpkg 1.22.6) to Rust:
+  `/usr/bin/dpkg-buildflags` CLI plus Dpkg::BuildFlags, BuildOptions,
+  BuildEnv, Vendor (Debian/Ubuntu/Devuan/Default classes), Arch,
+  ErrorHandling, Control::HashCore vendor-file parsing, and the Debian
+  changelog parser subset needed by Ubuntu's fixdebugpath hook.
+- **102/102 differential scenarios byte-identical** vs real tool —
+  all actions (--get/--origin/--status/--query/--query-features/
+  --list/--export sh|make|cmdline|configure/--dump), vendor detection
+  (DEB_VENDOR, DPKG_ORIGINS_DIR, parent chains, obsolete filenames),
+  arch tuples via cputable/ostable/tupletable/abitable (DEB_*_ARCH,
+  CC -dumpmachine fallback), DEB_*_SET/STRIP/APPEND/PREPEND +
+  _MAINT_ variants, DEB_BUILD_OPTIONS feature +/-all syntax, system/
+  user buildflags.conf ops, and debian/changelog +
+  debian/control debugprefixmap paths.
+- **Fidelity quirks replicated**: perl die exit codes from `$!`/`$?`
+  (ENOTTY=25 first-diagnostic, EISDIR=21 dir close, 255 fallback),
+  `-t STDOUT` ioctl leaving `$!`=ENOTTY, the EOF-readline `$!`=0 reset
+  that flips die exits 25↔255 depending on warning order, ancient-
+  format changelog lines matching `\w[\w.+~-]*:?\s*$`, perl warning
+  dedup + exact `at FILE line N.` locations, `//`-fallback feature
+  semantics, and vendor flag ordering.
+- 11 AAA integration tests, clippy --all-targets -D warnings clean,
+  fmt clean, committed+pushed on main, registered in both registries
+  (4,156 entries), make verify 29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-dpkg-buildtree (2026-12-09)
+
+- **Ported `dpkg-buildtree`** (perl, dpkg 1.22.6) to Rust:
+  `/usr/bin/dpkg-buildtree` CLI plus `Dpkg::BuildTree::clean` and
+  `Dpkg::Source::Functions::erasedir` semantics.
+- **41/41 differential scenarios byte-identical** vs real tool —
+  argument loop (clean/-?/--help/--version/unknown/duplicate-command),
+  silent no-op without `debian/control`, unlink-failure tolerance,
+  `debian/tmp` removal via PATH-resolved `rm -rf --` (stubbed rm
+  exit 1/3/0-stubborn/signal-9/missing-PATH), `DPKG_COLORS=always`,
+  unicode args, and deleted-cwd `getcwd()` undef path.
+- **Fidelity quirks replicated**: `$1`-undef sprintf warning +
+  `two commands specified:  and clean` double-space, `$buildtree`
+  undef concat warning at BuildTree.pm line 83, `die` exit =
+  `$!` else `$?>>8` else 255 (ENOTTY=25 after first non-tty
+  diagnostic ioctl), subprocerr exit-status/signal/unknown decode.
+- 8 AAA integration tests, clippy --all-targets -D warnings clean,
+  fmt clean, pushed on main, registered in both registries,
+  make verify 29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-debconf — debconf-apt-progress (2026-12-09)
+
+- **Ported `debconf-apt-progress`** (perl, debconf 1.5.x) — the last
+  tool of the debconf suite — onto the frontend/ConfModule stack
+  shipped earlier this session. ~1,400 new lines: the
+  `Debconf::Client::ConfModule` wire client plus the full CLI.
+- **67/67 differential scenarios byte-identical** vs real tool —
+  Getopt::Long-default parser battery (ignorecase+abbrev+permute,
+  ambiguous/unknown/bad-value warns that never abort, `=i` integer
+  validation, `--` terminator), `--config` heredoc, mutex/pairing
+  dies, progress runs under a mock debconf frontend + mock apt
+  (dlstatus/pmstatus percent math, media-change, trailing partial
+  lines, exit codes 0/3/7/signal→127), cancel-via-'30' replies,
+  DEBCONF_REDIR fd3 channel, DEBIAN_HAS_FRONTEND-unset frontend
+  exec path, and the full undef-warning stream.
+- **Fidelity quirks replicated**: `@ARGV = @_` resurrection inside
+  start_debconf (options reappear as the command when
+  DEBIAN_HAS_FRONTEND is unset → exec "--from" → rc 2), perl `die`
+  " at FILE line N." suffixes + `$!` exit codes (ENOENT=2 child
+  exec), ConfModule.pm warning line numbers 122/133/134/135/139,
+  `split /\s/` first-field semantics, '1'-escaped reply unescaping,
+  `$^F`-equivalent fd survival via CLOEXEC clearing, SIGPIPE→141,
+  PERL_DL_NONLAZY=1 before frontend exec, and stop() suppression
+  when had_frontend.
+- New dep: rustix (fs/event/process/pipe) — safe wrappers keep
+  `#![forbid(unsafe_code)]` intact (dupfd/poll/kill_process).
+- 8 AAA integration tests (config/mutex/getopt/exec-fail + live
+  socketpair frontend protocol tests), clippy --all-targets
+  -D warnings clean, fmt clean, pushed on main (c6814fc),
+  COMPONENT.toml provides list completed for the whole suite.
+
+## SigmaOS-mmdebstrap — Rollback & Cross-Arch Staging (2026-12-09)
+
+- **Added RAII `InstallRollbackGuard`**: Any failure during rootfs
+  staging or package acquisition/extraction/configuration (`apt-get
+  update`, `apt-get install --download-only`, `dpkg-deb --extract`,
+  `dpkg --unpack`, `dpkg --configure`) automatically rolls back and
+  removes the partial target directory.
+- **Added Cross-Architecture QEMU User-Mode Staging**: Replaced
+  native-only arch guard with `resolve_arch_emulator` mapping
+  Debian architectures (`amd64`, `arm64`, `armhf`, `armel`, `i386`,
+  `riscv64`, `ppc64el`, `s390x`) to `qemu-*-static`, locating the
+  host emulator, and staging it into `usr/bin/` inside the target
+  rootfs (failing fast with an explicit error if missing).
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 13 unit
+  tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
+  pushed on `main` (`3d2fad2`).
+
+
+## SigmaOS-debconf — dpkg-preconfigure + dpkg-reconfigure (2026-12-09)
+
+- **Ported the last two debconf-suite tools** — `dpkg-preconfigure`
+  (183 lines) and `dpkg-reconfigure` (201 lines) — completing the
+  entire Debian debconf toolset in Rust. ~1,300 new lines plus a
+  faithful `Template::load` port and a generic spec-driven
+  Getopt::Long parser.
+- **Differential vs real perl tools: 13/13 preconfigure and 15/15
+  reconfigure scenarios byte-identical** (stdout/stderr/rc +
+  config.dat/templates.dat state) under a fakeroot+mount-ns harness
+  with mock apt-extracttemplates/dpkg/dpkg-query.
+- **Bugs found & fixed via diffing**: perl `for my $x (@a)` aliases
+  array elements — `Config::load` permanently writes the DPKG_ROOT
+  prefix into `@config_files`, so the second `Db->load` (inside
+  run_external) double-prefixes and dies "No config file found"
+  (exit $!=2). Replicated exactly, including getpwuid-based
+  `~/.debconfrc` and the `$!`-suffixed die paths.
+- `Command::output()` pipes stderr — real tools inherit it; fixed
+  in both batch runner and perl-backtick emulation (metachar set
+  incl. parens verified empirically). `unlink $template` is
+  unconditional before the `$@` check. cdebconf `exec` failure is
+  a warn-and-continue, not a die. `length(undef)` does NOT warn
+  under `use warnings` (5.38).
+- New `getopt::config_getopt_flags`: `!`-negation registers
+  `no<name>`+`no-<name>` keys, case-insensitive unique-prefix
+  abbrev, ambiguous-abbrev canonical collapse, bundling shorts —
+  `--no`, `--norel`, `--unseenonly` edges verified against live
+  perl probes.
+- `Template::load` port: `$/="\n\n"` paragraph records include the
+  trailing separator, `$.` = paragraph count, extended_ fields,
+  duplicate-field die at Template.pm:130, unknown-field warn.
+- Gates: clippy -D warnings clean, fmt clean, 62 tests pass
+  (11 new AAA), all prior suites re-verified (39/39, 48/48,
+  36/36, 75/75, 67/67), make verify 29/2/0. Pushed e8b5e14 +
+  580f86c; meta registry f9907ffe11.
+- **Debian suite status: COMPLETE** — debconf, debconf-communicate,
+  get/set-selections, copydb, show, escape, apt-progress,
+  dpkg-preconfigure, dpkg-reconfigure all ported + verified.
+  Remaining gaps: dpkg-split/dpkg-deb/dpkg-query (C binaries),
+  dpkg-gensymbols/dpkg-shlibdeps (Dpkg::Shlibs ~1,900 lines).
