@@ -1961,3 +1961,30 @@ scaffold grep now shows ~24 generic-named repos, several already real
   -D warnings clean, fmt clean, pushed on main, registered in both
   registries (4153 entries), make verify 29 pass / 2 expected warns /
   0 fail.
+
+## SigmaOS-deb-systemd-invoke shipped (2026-12-09)
+
+- **deb-systemd-invoke**: maintainer-script wrapper around systemctl
+  respecting policy-rc.d under DPKG_ROOT. Full action surface:
+  start/restart (is-enabled /enabled/ substring + is-active filtering),
+  stop, daemon-reload/daemon-reexec (per-user-instance dbus calls and
+  --no-dbus SIGHUP/SIGRTMIN+25 kill paths), exec pass-through for all
+  other actions.
+- **Deep fidelity work**: Getopt::Long case-insensitive unambiguous-
+  prefix matching with permutation (--User/--us/-u/-user all resolve;
+  unknown options dropped from @ARGV; `=value` on flags errors with the
+  canonical name); `@ARGV<2` checked pre-Getopt on raw argv; perl
+  system()/backtick/$?/`$!` semantics (signal death reads as exit 0;
+  die exits `$!` else `$?>>8` — "Could not execute systemctl:" line 148);
+  exec failure warns `Can't exec` and exits 0; the @start_units
+  cross-instance accumulation bug (user@1001 start call gets duplicated
+  units); undef-$action uninitialized warnings at the reference script's
+  exact lines (115/152/160/168).
+- **94/94 differential scenarios identical** vs real deb-systemd-invoke —
+  stdout/stderr/rc AND the complete systemctl/policy-rc.d/kill call log
+  across stub-PATH harness covering all actions, policy rc 0/42/101/104/
+  signal, version gates (248/249/empty/no-paren), multi-instance user
+  mode, metachar units, DPKG_ROOT variants, and missing-systemctl PATH.
+- 12 AAA CLI tests (subprocess against stub PATH), clippy -D warnings
+  clean, fmt clean, pushed on main, registered in both registries
+  (4154 entries), make verify 29 pass / 2 expected warns / 0 fail.
