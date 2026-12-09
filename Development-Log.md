@@ -1556,3 +1556,22 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - 6 AAA tests, clippy -D warnings clean. Repo created+pushed (main),
   registered both registries, AI-AGENT-STATUS.md backfilled.
 - make verify: 29 pass / 2 warns / 0 fail.
+
+## 2026-?? — SigmaOS-debhelper
+
+- Built SigmaOS-debhelper: debhelper-style dh_* sequencer — parses
+  debian/rules make subset (vars :=/+=/?=, targets, tab recipes,
+  % pattern rules, $(VAR) expansion), expands `dh $@`/`dh <seq>`/
+  `dh <cmd>` into canonical debhelper-sequence(7) order.
+- Honors override_dh_* targets (emits make invocation instead of
+  dh_* step); expands dep-carried rules (binary: binary-arch
+  binary-indep) with depth guard; dry-run plan default, --execute
+  runs via PATH.
+- Verified live on canonical `%:\n\tdh $@` rules: build→4 steps,
+  binary-arch→13 steps, binary→builddeb×2; override substitution
+  confirmed.
+- Honest scope: sequence spine only — no dh_* addon loading,
+  compat-level gating, or $(shell)/conditionals (recorded as
+  unsupported, not silently wrong).
+- 6 AAA tests, clippy -D warnings clean. Repo pushed (main),
+  registered both registries. make verify 29 pass / 0 fail.
