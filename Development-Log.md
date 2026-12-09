@@ -1787,3 +1787,11 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - Full dpkg force table (29 names) incl. functional `statoverride-add` (replace+warn) and `statoverride-remove` (ignore-missing); bare `--force` deprecation warning; `--no-force`/`--refuse` consume next arg as CSV.
 - **36/36 differential scenarios identical** vs real tool (messages, exit codes, DB contents). Known divergence: multi-entry order is insertion order vs real internal hash order (documented).
 - 5 AAA tests, clippy -D warnings clean. Pushed on main; registered in COMPONENTS.toml + COMPONENTS-ACTIVE.toml; make verify 29 pass / 0 fail (4144 entries).
+
+## 2026-12-09 — SigmaOS-dpkg-trigger shipped
+
+- Real `dpkg-trigger`-compatible explicit trigger activation: `triggers/Unincorp` `name party…` records with prepend-dedup merge, `-` party for --no-await.
+- Reverse-engineered from real tool + `/usr/share/doc/dpkg/spec/triggers.txt`: await/no-await last-flag-wins (default await), --by-package or maintainer-script context, --check-supported (Unincorp existence → rc 0/1), --no-act, --admindir/--root parse-order reset, missing-Unincorp silent no-op transitional state.
+- Validation matched byte-for-byte: trigger names = nonempty printable non-whitespace ASCII; package names = letters/digits/-+._ with real "illegal awaited package name" error text; "takes one argument, the trigger name".
+- **23/23 differential scenarios identical** vs real dpkg-trigger 1.22.x. Documented divergences: --no-act validates without writing (real binary segfaults — rc 139 reproduced); DPKG_MAINTSCRIPT_PACKAGE accepted as awaiter fallback.
+- 4 AAA tests, clippy -D warnings clean. Pushed on main; registered (4145 entries); make verify 29 pass / 0 fail.
