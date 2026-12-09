@@ -2063,3 +2063,30 @@ scaffold grep now shows ~24 generic-named repos, several already real
   --all-targets -D warnings clean, fmt clean, pushed on main,
   registered in both registries, make verify 29 pass / 2 expected
   warns / 0 fail.
+
+## SigmaOS-dpkg-buildflags (2026-12-09)
+
+- **Ported `dpkg-buildflags`** (perl, dpkg 1.22.6) to Rust:
+  `/usr/bin/dpkg-buildflags` CLI plus Dpkg::BuildFlags, BuildOptions,
+  BuildEnv, Vendor (Debian/Ubuntu/Devuan/Default classes), Arch,
+  ErrorHandling, Control::HashCore vendor-file parsing, and the Debian
+  changelog parser subset needed by Ubuntu's fixdebugpath hook.
+- **102/102 differential scenarios byte-identical** vs real tool —
+  all actions (--get/--origin/--status/--query/--query-features/
+  --list/--export sh|make|cmdline|configure/--dump), vendor detection
+  (DEB_VENDOR, DPKG_ORIGINS_DIR, parent chains, obsolete filenames),
+  arch tuples via cputable/ostable/tupletable/abitable (DEB_*_ARCH,
+  CC -dumpmachine fallback), DEB_*_SET/STRIP/APPEND/PREPEND +
+  _MAINT_ variants, DEB_BUILD_OPTIONS feature +/-all syntax, system/
+  user buildflags.conf ops, and debian/changelog +
+  debian/control debugprefixmap paths.
+- **Fidelity quirks replicated**: perl die exit codes from `$!`/`$?`
+  (ENOTTY=25 first-diagnostic, EISDIR=21 dir close, 255 fallback),
+  `-t STDOUT` ioctl leaving `$!`=ENOTTY, the EOF-readline `$!`=0 reset
+  that flips die exits 25↔255 depending on warning order, ancient-
+  format changelog lines matching `\w[\w.+~-]*:?\s*$`, perl warning
+  dedup + exact `at FILE line N.` locations, `//`-fallback feature
+  semantics, and vendor flag ordering.
+- 11 AAA integration tests, clippy --all-targets -D warnings clean,
+  fmt clean, committed+pushed on main, registered in both registries
+  (4,156 entries), make verify 29 pass / 2 expected warns / 0 fail.
