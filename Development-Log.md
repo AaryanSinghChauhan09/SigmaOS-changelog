@@ -1858,3 +1858,25 @@ scaffold grep now shows ~24 generic-named repos, several already real
   -D warnings clean, fmt clean. Pushed on main, registered in
   COMPONENTS.toml + COMPONENTS-ACTIVE.toml (4147 entries),
   make verify 29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-dpkg-realpath + SigmaOS-dpkg-vendor shipped (2026-12-09)
+
+- **dpkg-realpath**: faithful Rust port of the reference POSIX-shell
+  canonicalizer — cwd-relative resolution, ./.. collapse, 25-level
+  symlink guard (absolute targets reset to root), .. clamping,
+  literal (component-unaware) root-prefix rejection, --instdir/--root/
+  DPKG_ROOT root normalization via canonicalize, -z NUL output.
+  Replicated shell quirks: `--` consumes next arg literally then keeps
+  parsing; missing option values / trailing `--` → dash's
+  `shift: can't shift that many` rc=2. **51/51 scenarios identical**
+  vs real dpkg-realpath 1.22.6.
+- **dpkg-vendor**: origins-dir resolution (DPKG_ORIGINS_DIR override),
+  full get_vendor_file candidate algorithm (non-alnum runs→`-`, four
+  case variants, deprecated no-remap + space→dash compat names with
+  the deprecation warning), is/derives-from/query with Parent-chain
+  walk, DEB_VENDOR + --vendor precedence, empty-name→default fallback.
+  Perl fidelity: lc(undef) warnings at exact script lines 92/95/98,
+  error() die-exit 25, usageerr exit 2. **37/37 scenarios identical**
+  vs real dpkg-vendor 1.22.6.
+- Both: AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
+  registered in both registries (4149 entries), make verify green.
