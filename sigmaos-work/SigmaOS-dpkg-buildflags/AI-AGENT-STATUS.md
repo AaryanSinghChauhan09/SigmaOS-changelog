@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 2 source file(s), ~4390 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** chore: SigmaOS-dpkg-buildtree status + agent-status regen (2026-12-09)
-- **Working tree:** 1902 uncommitted change(s)
+- **Last commit:** Refresh AI-AGENT-STATUS.md (2026-12-09)
+- **Working tree:** 1946 uncommitted change(s)
 
 ## Connection status
 
