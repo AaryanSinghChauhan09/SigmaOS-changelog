@@ -1516,3 +1516,24 @@ scaffold grep now shows ~24 generic-named repos, several already real
   integration link test; clippy -D warnings clean; fmt clean.
 - Repo created (private), pushed; registered in COMPONENTS.toml +
   COMPONENTS-ACTIVE.toml; make verify green (29 pass / 0 fail).
+
+## 2026-?? — SigmaOS-lintian + status-file backfill
+
+- Built SigmaOS-lintian: lintian-inspired Debian source package policy
+  checker — deb822 source/binary stanza split (stanza0=Source, rest=
+  Package), Policy validators (name/version/arch/section/priority),
+  dependency relation parser (parens, << <= = >= >> <!nocheck>, arch
+  qualifiers, | alternatives), changelog-vs-control version agreement,
+  missing copyright/rules/changelog findings. Severity-tagged output.
+- Bug caught: my first lint treated stanza0 as a binary stanza — real
+  debian/control puts Package fields in stanzas 1..; rewrote to match.
+  Also fixed dep parser rejecting "(>= 2.34)" paren-wrapped relations.
+- Live-verified: clean fixture → 0 errors; sparc arch → warning;
+  exit code reflects error count. 4 AAA tests, clippy clean.
+- Repo created (gh repo create defaulted to master; renamed main,
+  set default branch, deleted master). Registered both registries.
+- Backfilled AI-AGENT-STATUS.md + tools-sigmaos.sh into
+  dpkg-scan/equivs/lintian (created before/parallel to the status
+  rollout). Regenerated fleet statuses — 1686 volatile diffs
+  (timestamps/dirty-state) restored rather than committed as churn.
+- make verify: 29 pass / 2 expected warns / 0 fail.
