@@ -1920,3 +1920,44 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - 3 AAA tests, clippy -D warnings clean, fmt clean, pushed on main,
   registered in both registries (4152 entries), make verify
   29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-deb-systemd-helper shipped (2026-12-09)
+
+- **deb-systemd-helper**: maintainer-script helper for systemd unit
+  enable state on machines without systemd (or inside DPKG_ROOT
+  chroots). All actions ported: enable/disable/purge/reenable/mask/
+  unmask/is-enabled/was-enabled/debian-installed/update-state, incl. the
+  systemctl --preset path when a systemctl binary is present.
+- **Link-closure semantics reverse-engineered from the reference Perl**:
+  WantedBy→.wants / RequiredBy→.requires under
+  /etc/systemd/<instance>/, Also= recursion with @visited dedup,
+  Alias= links, template DefaultInstance handling, and upstream's
+  capture-variable quirks replicated (quoted WantedBy= drops the
+  .wants suffix into a `plain2.target/` path; quoted Alias= emits a
+  literal `"` directory).
+- **State model**: `<unit>.dsh-also` files record rootless
+  /etc/systemd/... links; per-link state files under
+  var/lib/systemd/deb-systemd-helper-{enabled,user-helper-enabled,masked}/
+  with tempfile+rename atomic writes (`.stateXXXXX.tmp`, perl tempfile
+  charset incl. `_`). update-state writes the raw closure WITH
+  duplicates; enable dedups via record_in_statefile. mask/unmask
+  symlink /dev/null into /etc/systemd/<instance>/ with rmdir_if_empty.
+- **CLI/env fidelity**: Getopt::Long unambiguous-prefix matching
+  (--quiet/--user/--system take no arg, --user=x → "does not take an
+  argument", -q/--q → quiet, -qs → unknown option qs),
+  DPKG_MAINTSCRIPT_PACKAGE gate ("was not called from dpkg" rc1),
+  unknown action → rc0 silent, no-args 2-line message, and the
+  `_DEB_SYSTEMD_HELPER_DEBUG` perl numify warning path
+  (`Argument "x" isn't numeric in numeric ne (!=) at PROG line 145.`)
+  with per-process warning deduplication. Data::Dumper debug bytes
+  matched. Perl `$1` reuse between blocks replicated.
+- **84/84 differential scenarios identical** vs real deb-systemd-helper
+  — stdout/stderr/exit codes AND full DPKG_ROOT filesystem state
+  (twin sandboxes, symlink-aware tree compare) across enable/disable/
+  purge/reenable/is-enabled/was-enabled/debian-installed/update-state/
+  mask/unmask, Also= cycles, template units, --user, quoted-kv capture
+  bugs, debug output, and the systemctl-preset path.
+- 10 AAA tests (env-var serialization via global lock), clippy
+  -D warnings clean, fmt clean, pushed on main, registered in both
+  registries (4153 entries), make verify 29 pass / 2 expected warns /
+  0 fail.
