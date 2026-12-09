@@ -1615,3 +1615,18 @@ scaffold grep now shows ~24 generic-named repos, several already real
   (dash) not _debian; native tarball is WHOLE tree not just debian/.
 - 5 AAA tests, clippy -D warnings clean. Repo pushed (main),
   registered both registries, make verify 29 pass / 0 fail.
+
+## 2026-12-09 — SigmaOS-dpkg-buildpackage
+
+- Built SigmaOS-dpkg-buildpackage: dpkg-buildpackage-compatible
+  orchestrator — resolves tools (prefers sigmaos-* fallback), runs
+  dpkg-source --before-build, debian/rules build/binary(-arch/-indep)
+  via make, Build-Depends check via dpkg-query, artifact collection
+  (.deb/.dsc/.tar.*/.changes/.buildinfo), --dry-run plan mode.
+- Verified end-to-end: -S on real fixture → real dpkg-source produced
+  hello_1.0.dsc + hello_1.0.tar.xz, both collected. Missing-dep
+  warning honest (debhelper-compat absent on host).
+- Bug caught: artifact filter missed native .tar.xz (only matched
+  .orig.tar/.debian.tar) — added .tar.{xz,gz,bz2,lzma} suffixes.
+- 3 AAA tests + integration, clippy clean. Repo pushed (main),
+  registered both registries, make verify 29 pass / 0 fail.
