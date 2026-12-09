@@ -1826,3 +1826,35 @@ scaffold grep now shows ~24 generic-named repos, several already real
   sequences identical (stdout/stderr/rc/filesystem/log bytes).
 - 9 AAA integration tests, clippy -D warnings clean, fmt clean.
   Pushed on main, registered both registries. make verify green.
+
+## SigmaOS-dpkg-name shipped (2026-12-09)
+
+- `dpkg-name`-compatible .deb/.udeb renamer to the underscores convention
+  `<pkg>_<version-no-epoch>_<arch>.<Package-Type|deb>`; control fields read
+  from the archive's `control.tar` via sigmaos-dpkg-scan path-dep, host
+  arch via sigmaos-dpkg-architecture.
+- Options decoded from the real perl source: `-a/--no-architecture`,
+  `-o/--overwrite`, `-k/--symlink`, `-s/--subdir [dir]` (dir operand
+  consumed only when it is an existing directory), `-c/--create-dir`,
+  `-?/--help`, `-v/--version`. Short options are PREFIX regex matches
+  (`-cv` = `-c`, `-vs` = version); long options exact only.
+- Subdir layout: Section missing → `no-section` + warning; flat sections
+  (no-section/contrib/non-free) → `<sec>/binary-<arch>`; everything else →
+  `unstable/binary-<arch>/<sec>`; nonexistent target dir → fatal
+  "no such directory …, try --create-dir (-c) option".
+- Diagnostics info:/warning:/error: in chronological order; error is
+  fatal and suppresses later diagnostics.
+- **Exit-code quirk replicated**: real `error()` is perl `die` — exit =
+  leftover `$!`/`$?`. First `report()` call does a tty ioctl leaving
+  `$!`=ENOTTY(25); a failed `-d` stat leaves ENOENT(2). Verified:
+  error-as-first-diagnostic → 25, error after a prior warning → 2.
+- Corrupt archives: empty file → `dpkg-deb: error: unexpected end of
+  file in archive magic version number`; non-empty wrong magic →
+  `'X' is not a Debian format archive`; then `no Package field found …
+  skipping package` warning, exit 0.
+- Differential-verified vs real dpkg-name 1.22.x: **11/11 scenario
+  sequences identical** (stdout, stderr, rc, filesystem state).
+- 5 AAA integration tests (equivs build_deb fixtures), clippy
+  -D warnings clean, fmt clean. Pushed on main, registered in
+  COMPONENTS.toml + COMPONENTS-ACTIVE.toml (4147 entries),
+  make verify 29 pass / 2 expected warns / 0 fail.
