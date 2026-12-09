@@ -1649,3 +1649,17 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - Repo initialized + pushed on main (was previously untracked WIP),
   registered in COMPONENTS.toml + COMPONENTS-ACTIVE.toml, AGENTS.md +
   AI-AGENT-STATUS.md added, make verify 29 pass / 0 fail.
+
+## SigmaOS-dpkg-md5sums — DEBIAN/md5sums generator
+
+- New component: scans package-content trees and emits md5sum-format
+  lines (<md5>  <path>, two spaces, paths relative without ./),
+  skipping DEBIAN/ dirs and non-regular files (symlinks excluded).
+- Differential-verified byte-identical against the real md5sums file
+  shipped inside bsdextrautils_2.39.3-9ubuntu6.7_amd64.deb (26/26 lines).
+- Caught during dev: scanning the output file itself when -o target
+  lives inside the tree — real-world note: output belongs in DEBIAN/
+  which is excluded anyway.
+- 3 integration tests (fixture races fixed via per-test dirs), clippy
+  -D warnings clean, fmt clean. Repo pushed on main, registered in
+  both registries, make verify 29 pass / 0 fail (4139 entries).
