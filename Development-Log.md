@@ -1779,3 +1779,11 @@ scaffold grep now shows ~24 generic-named repos, several already real
   all identical.
 - 6 AAA tests, clippy -D warnings clean, fmt clean. Pushed on main,
   registered both registries.
+
+## 2026-12-09 — SigmaOS-dpkg-statoverride shipped
+
+- Real `dpkg-statoverride`-compatible stat override DB manager (`/var/lib/dpkg/statoverride`, `user group mode path` lines).
+- Reverse-engineered semantics from real tool 1.22.x: dup-check BEFORE user/group/mode validation; mode = octal ≤0o7777 canonicalized via %o (leading zeros stripped); `--add`/`--remove` greedily consume all remaining argv; `--list` exits 1 on zero matches; `--quiet` suppresses runtime warnings but NOT the force-add notice or parse-time deprecation warning.
+- Full dpkg force table (29 names) incl. functional `statoverride-add` (replace+warn) and `statoverride-remove` (ignore-missing); bare `--force` deprecation warning; `--no-force`/`--refuse` consume next arg as CSV.
+- **36/36 differential scenarios identical** vs real tool (messages, exit codes, DB contents). Known divergence: multi-entry order is insertion order vs real internal hash order (documented).
+- 5 AAA tests, clippy -D warnings clean. Pushed on main; registered in COMPONENTS.toml + COMPONENTS-ACTIVE.toml; make verify 29 pass / 0 fail (4144 entries).
