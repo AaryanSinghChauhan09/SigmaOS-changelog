@@ -1497,3 +1497,22 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - Conclusion: pacman→apt/dpkg portability gap is closed fleet-wide.
   Debian surface (apt/dpkg/debconf/debootstrap + 30 satellites) verified
   green earlier this session.
+
+## SigmaOS-dpkg-scan — new Debian component (2026-12-09 ~08:20)
+
+- Gap analysis found no dpkg-dev index tooling in fleet (no
+  dpkg-scanpackages/scanbinaries, no lintian/equivs/piuparts, no d-i
+  components). Built SigmaOS-dpkg-scan: pure-Rust ar + ustar tar +
+  deb822 + gz/zst/xz decompression.
+- scanbinaries: .deb → Packages stanzas (control fields + Filename/
+  Size/MD5sum/SHA256). Verified against real dpkg-deb-built .deb
+  (zstd control.tar — caught and fixed missing zstd/xz support).
+- scanpackages: .dsc → Sources stanzas with real Files: md5+size
+  verification; bad stanzas skipped like genuine dpkg-scanpackages
+  (verified live: corrupted tarball → stanza dropped + warning).
+- Bug caught: deb822 continuation lines must re-emit "\n " indent —
+  initial render produced invalid unindented output.
+- CLI: scanbinaries/scanpackages/control subcommands. 4 AAA tests +
+  integration link test; clippy -D warnings clean; fmt clean.
+- Repo created (private), pushed; registered in COMPONENTS.toml +
+  COMPONENTS-ACTIVE.toml; make verify green (29 pass / 0 fail).
