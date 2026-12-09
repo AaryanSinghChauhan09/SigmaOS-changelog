@@ -2110,3 +2110,34 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - 8 AAA integration tests, clippy --all-targets -D warnings clean,
   fmt clean, pushed on main, registered in both registries,
   make verify 29 pass / 2 expected warns / 0 fail.
+
+## SigmaOS-debconf — debconf-apt-progress (2026-12-09)
+
+- **Ported `debconf-apt-progress`** (perl, debconf 1.5.x) — the last
+  tool of the debconf suite — onto the frontend/ConfModule stack
+  shipped earlier this session. ~1,400 new lines: the
+  `Debconf::Client::ConfModule` wire client plus the full CLI.
+- **67/67 differential scenarios byte-identical** vs real tool —
+  Getopt::Long-default parser battery (ignorecase+abbrev+permute,
+  ambiguous/unknown/bad-value warns that never abort, `=i` integer
+  validation, `--` terminator), `--config` heredoc, mutex/pairing
+  dies, progress runs under a mock debconf frontend + mock apt
+  (dlstatus/pmstatus percent math, media-change, trailing partial
+  lines, exit codes 0/3/7/signal→127), cancel-via-'30' replies,
+  DEBCONF_REDIR fd3 channel, DEBIAN_HAS_FRONTEND-unset frontend
+  exec path, and the full undef-warning stream.
+- **Fidelity quirks replicated**: `@ARGV = @_` resurrection inside
+  start_debconf (options reappear as the command when
+  DEBIAN_HAS_FRONTEND is unset → exec "--from" → rc 2), perl `die`
+  " at FILE line N." suffixes + `$!` exit codes (ENOENT=2 child
+  exec), ConfModule.pm warning line numbers 122/133/134/135/139,
+  `split /\s/` first-field semantics, '1'-escaped reply unescaping,
+  `$^F`-equivalent fd survival via CLOEXEC clearing, SIGPIPE→141,
+  PERL_DL_NONLAZY=1 before frontend exec, and stop() suppression
+  when had_frontend.
+- New dep: rustix (fs/event/process/pipe) — safe wrappers keep
+  `#![forbid(unsafe_code)]` intact (dupfd/poll/kill_process).
+- 8 AAA integration tests (config/mutex/getopt/exec-fail + live
+  socketpair frontend protocol tests), clippy --all-targets
+  -D warnings clean, fmt clean, pushed on main (c6814fc),
+  COMPONENT.toml provides list completed for the whole suite.

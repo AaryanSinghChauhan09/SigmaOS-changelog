@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 2 source file(s), ~570 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** no `tests/` dir · **CI workflows:** 0
-- **Last commit:** Refresh AI-AGENT-STATUS.md (2026-12-09)
-- **Working tree:** 1947 uncommitted change(s)
+- **Last commit:** chore: regenerate agent status (2026-12-09)
+- **Working tree:** 1965 uncommitted change(s)
 
 ## Connection status
 
