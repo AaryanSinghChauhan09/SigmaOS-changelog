@@ -2221,28 +2221,37 @@ scaffold grep now shows ~24 generic-named repos, several already real
   pushed on `main` (`7c62e41`).
 
 
-## Fleet test coverage deepening — dpkg-shlibs, dpkg-genchanges, dpkg-buildpackage
+## Fleet test coverage deepening — dpkg-shlibs, dpkg-genchanges, dpkg-buildpackage, batch-7
 
 Expanded AAA test suites across the dpkg-* component family:
 
 **SigmaOS-dpkg-shlibs** (`cd75cc7`): 3 → 26 tests
 - ELF header: 32-bit BE ARM, 64-bit LE AArch64/i386, RISC-V float ABI flags, non-ELF rejection
-- SymbolFile: multi-dep templates, arch-specific filtering (amd64 drops arm64 symbols), template mode tag preservation, deprecated exclude/include, empty input, meta-field roundtrip
-- Symbol: add/has_tag, parse_symbolspec (basic + dep_id), clone_deep, mark_found/mark_not_found lifecycle
+- SymbolFile: multi-dep templates, arch-specific filtering, template mode, deprecated exclude/include, empty input, meta-field roundtrip
+- Symbol: add/has_tag, parse_symbolspec, clone_deep, mark_found/mark_not_found lifecycle
 - CLI: is-elf true/false, library-paths, unknown subcommand exit
 
 **SigmaOS-dpkg-genchanges** (`a8b98a5`): 3 → 14 tests
-- parse_changelog_head: standard entry, urgency=high, bullet extraction, empty rejection
-- changes_headers: standard field extraction, empty text
-- inspect_deb: real .deb roundtrip (skips if dpkg-deb absent), non-deb rejection
-- CLI: help/usage, unknown flag nonzero exit, no-args fails without debian/changelog
+- parse_changelog_head: standard entry, urgency=high, bullets, empty rejection
+- changes_headers, inspect_deb roundtrip, CLI usage/flags
 
 **SigmaOS-dpkg-buildpackage** (`f1b3fa5`): 1 → 10 tests
-- plan(): BinaryOnly/SourceOnly/Full build kinds all produce non-empty plans
-- CLI: --dry-run prints plan and exits 0, unknown flag exits nonzero, -S flag accepted
+- plan() with BinaryOnly/SourceOnly/Full kinds; CLI --dry-run, unknown flag, -S flag
 
-Also fixed stale target/ tracking in SigmaOS-dpkg-scanpackages and SigmaOS-dpkg-scansources
-(git rm --cached target/ + .gitignore added + pushed).
+**Batch of 7 repos** (via sub-agent, all green, all pushed):
+
+| Repo | Tests |
+|------|-------|
+| SigmaOS-dpkg-buildapi | 4 → 7+1 (env-var override, missing control, --version) |
+| SigmaOS-dpkg-distaddfile | 4 → 8 (render empty, add entry, duplicate warning, --help) |
+| SigmaOS-dpkg-name | 5 → 8 (missing file, CLI warning, subdir placement) |
+| SigmaOS-dpkg-realpath | 5 → 9 (existing path, -z NUL output, --help, unknown flag) |
+| SigmaOS-dpkg-statoverride | 5 → 8 (--help, unknown option exit 2, --list empty admindir) |
+| SigmaOS-dpkg-trigger | 4 → 8 (--help, --no-act valid, invalid name, --check-supported) |
+| SigmaOS-dpkg-vendor | 5 → 8 (--help, --list exits 0, unknown flag exits 2) |
+
+Also fixed stale target/ tracking in SigmaOS-dpkg-scanpackages and SigmaOS-dpkg-scansources.
+All repos: AI-AGENT-STATUS.md regenerated and pushed.
 
 ## SigmaOS-dpkg-gensymbols + SigmaOS-dpkg-shlibdeps — dpkg-dev gap closure complete
 
