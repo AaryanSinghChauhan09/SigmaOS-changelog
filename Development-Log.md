@@ -2207,6 +2207,19 @@ scaffold grep now shows ~24 generic-named repos, several already real
   tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
   pushed to GitHub `main`.
 
+## SigmaOS-debtags — Patch Overlay & Hierarchy Rollups (2026-12-10)
+
+- **Added Patch/Vendor File Application**: Implemented `TagPatchOp`,
+  `parse_tag_patch` (`package: +tag, -tag`), `DebtagsDb::apply_patch`,
+  `--patch=FILE` overlay flag, and `apply-patch <file>` subcommand.
+- **Added Tag Hierarchy Rollups**: Implemented `DebtagsDb::rollup_counts`
+  counting unique packages per tag and ancestor facet (`::`), plus
+  `debtags rollup [PREFIX]`.
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 12 unit
+  tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
+  pushed on `main` (`7c62e41`).
+
 
 ## SigmaOS-debconf — dpkg-preconfigure + dpkg-reconfigure (2026-12-09)
 
