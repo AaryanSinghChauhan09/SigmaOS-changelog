@@ -2173,7 +2173,23 @@ scaffold grep now shows ~24 generic-named repos, several already real
 - **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
   `cargo clippy --all-targets --all-features -- -D warnings`, 8 unit
   tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
-  committed on `main` (`81f1065`; push pending network access).
+  pushed on `main` (`81f1065`).
+
+## SigmaOS-dpkg-scansources & Debian Parity Skill (2026-12-10)
+
+- **Created `sigmaos-debian-parity-and-packaging` Skill**: Codified
+  Debian stable parity, deb822/archive format, RAII rollback,
+  cross-arch QEMU staging, SOLID/GRASP/Power-of-Ten, FIRST+AAA,
+  `#![forbid(unsafe_code)]`, and SigmaOS identity/hygiene rules in
+  `~/.gemini/skills/sigmaos-debian-parity-and-packaging/SKILL.md`.
+- **Upgraded `SigmaOS-dpkg-scansources`**: Added `-a`/`-A`/`--arch`
+  architecture filtering, `[override-file [path-prefix]]` injection
+  (`Priority`, `Section`, `Maintainer`), and 4 AAA CLI integration
+  tests (`tests/cli_aaa.rs`).
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 6 unit
+  tests + 4 AAA CLI integration tests passing, pushed on `main`
+  (`a65e879`).
 
 
 ## SigmaOS-debconf — dpkg-preconfigure + dpkg-reconfigure (2026-12-09)
