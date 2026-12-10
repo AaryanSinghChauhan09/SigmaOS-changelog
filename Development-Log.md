@@ -2221,6 +2221,43 @@ scaffold grep now shows ~24 generic-named repos, several already real
   pushed on `main` (`7c62e41`).
 
 
+## SigmaOS-dpkg-gensymbols + SigmaOS-dpkg-shlibdeps — dpkg-dev gap closure complete
+
+Implemented the two remaining Debian dpkg-dev components, closing the
+fleet-wide gap noted since the `SigmaOS-dpkg-shlibs` session:
+
+**SigmaOS-dpkg-gensymbols** (`ce4ceec`→`3905580`):
+- Port of `dpkg-gensymbols` (dpkg-dev 1.22.6).
+- Library discovery: walks `debian/tmp` (or `-P<dir>`) for ELF files
+  with a SONAME via `Objdump::is_public_library`.
+- Reference template: `debian/<pkg>.symbols[.<arch>]` or `-I<file>`.
+- Dynamic symbol merging via `sigmaos-dpkg-shlibs` `SymbolFile::merge_symbols`.
+- Built-in LCS unified diff (no external `diff` dep) between reference
+  and generated output.
+- Check levels 0–4 mirroring the real tool's severity ladder.
+- Full CLI: `-p/-P/-e/-v/-c/-q/-I/-O/-t/-V/-a/-d/-l/--version/--help`.
+- 7 unit tests + 6 AAA CLI integration tests; clippy -D warnings clean.
+
+**SigmaOS-dpkg-shlibdeps** (`2f53d6c`→`7f386f2`):
+- Port of `dpkg-shlibdeps` (dpkg-dev 1.22.6).
+- ELF binary analysis via `sigmaos-dpkg-shlibs` `Objdump`.
+- NEEDED library resolution chain: search dirs → local shlibs (`-L`) →
+  symbols file → package shlibs → dpkg `info/*.list`.
+- Dependency field routing: Suggests/Recommends/Depends/Pre-Depends.
+- Version merging: highest `(>= ver)` wins across all analysed binaries.
+- Substvars I/O: atomic temp+rename write; non-updated entries preserved.
+- shlibs parser: type-prefix filtering (`udeb:`/`deb:`), untyped fallback.
+- Full CLI: `-e/-d/-l/-p/-O/-L/-T/-t/-x/-S/-I/-v/--ignore-missing-info`.
+- 6 unit tests + 6 AAA CLI integration tests; clippy -D warnings clean.
+- Bug found+fixed: shlibs type-prefix colon detection was too aggressive
+  (split on `:` inside dep strings like `>= 1.0`); fixed by checking
+  that the colon precedes the first space (type prefix has no spaces).
+
+Both registered in COMPONENTS.toml + COMPONENTS-ACTIVE.toml
+(4,157 entries); make verify 29 pass / 2 expected warns / 0 fail.
+AI-AGENT-STATUS.md generated and pushed for all repos. Fleet-wide
+dpkg-dev Debian surface is now complete.
+
 ## SigmaOS-debconf — dpkg-preconfigure + dpkg-reconfigure (2026-12-09)
 
 - **Ported the last two debconf-suite tools** — `dpkg-preconfigure`
