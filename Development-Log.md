@@ -2160,6 +2160,21 @@ scaffold grep now shows ~24 generic-named repos, several already real
   tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
   pushed on `main` (`3d2fad2`).
 
+## SigmaOS-dpkg-scanpackages — Override & Arch Filtering (2026-12-10)
+
+- **Implemented Override-File Field Injection**: Added
+  `parse_override_file` and `apply_override` in `src/lib.rs`
+  supporting standard Debian override entries (`<package> <priority>
+  <section> [<maintainer>]`, including `old => new` maintainer
+  rewrites) and wired `[override-file [path-prefix]]` in `src/main.rs`.
+- **Implemented Architecture Filtering & Multiversion**: Added
+  `-a`/`-A`/`--arch <arch>` filtering (retaining matching `<arch>`
+  and `all`), `-m`/`--multiversion`, and `scan_packages_with_options`.
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 8 unit
+  tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
+  committed on `main` (`81f1065`; push pending network access).
+
 
 ## SigmaOS-debconf — dpkg-preconfigure + dpkg-reconfigure (2026-12-09)
 
