@@ -2330,3 +2330,24 @@ dpkg-dev Debian surface is now complete.
   dpkg-preconfigure, dpkg-reconfigure all ported + verified.
   Remaining gaps: dpkg-split/dpkg-deb/dpkg-query (C binaries),
   dpkg-gensymbols/dpkg-shlibdeps (Dpkg::Shlibs ~1,900 lines).
+
+## SigmaOS-changelog — get/stats commands and --json output (2026-12-10)
+
+- Extended the `sigmaos-changelog` CLI (`src/main.rs`) with two new
+  subcommands and a global `--json` flag for machine-readable output.
+- **`get <version>`** — shows a single entry (version, date, and
+  non-empty added/changed/fixed/security sections); errors with
+  `version not found: <v>` for unknown versions.
+- **`stats`** — prints version count and total change-item count
+  across all six categories (added/changed/deprecated/removed/fixed/
+  security); `--json` emits `{"versions":N,"total_items":M}`.
+- **`--json` flag** — accepted anywhere in argv; `add` emits
+  `{"ok":true,"version":"..."}`, `list` a JSON array, `render`
+  the serialized changelog structure, `path` `{"path":"..."}`.
+- Gates: `cargo build`, `cargo test` (9 unit + 6 AAA integration),
+  `cargo clippy -- -D warnings`, `cargo fmt --check` all clean.
+  CLI smoke-tested against `SIGMAOS_CHANGELOG_FILE` override.
+- Also synced regenerated `AI-AGENT-STATUS.md` files for
+  SigmaOS-deb-systemd-invoke, SigmaOS-dpkg-buildtree,
+  SigmaOS-dpkg-statoverride, and SigmaOS-mmdebstrap in the meta
+  worktree.

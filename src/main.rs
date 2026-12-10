@@ -24,20 +24,30 @@ fn save(cl: &Changelog) -> Result<(), String> {
 }
 
 fn usage() -> ! {
-    eprintln!("usage: sigmaos-changelog <command> [args]");
+    eprintln!("usage: sigmaos-changelog <command> [--json] [args]");
     eprintln!("commands:");
     eprintln!("  add <version>             Add a new version entry");
+    eprintln!("  get <version>             Show one version entry");
     eprintln!("  list                      List all versions");
     eprintln!("  render                    Render changelog as markdown");
     eprintln!("  path                      Show state file path");
+    eprintln!("  stats                     Summary statistics");
+    eprintln!("flags:");
+    eprintln!("  --json                    Machine-readable JSON output");
     exit(2);
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().skip(1).collect();
+    let all_args: Vec<String> = std::env::args().skip(1).collect();
+
+    // Strip --json flag and collect remaining positional args.
+    let json_mode = all_args.iter().any(|a| a == "--json");
+    let args: Vec<&String> = all_args.iter().filter(|a| *a != "--json").collect();
+
     if args.is_empty() {
         usage();
     }
+
     let mut cl = load();
     let result: Result<(), String> = (|| {
         match args[0].as_str() {
@@ -57,18 +67,91 @@ fn main() {
                 };
                 cl.add_entry(entry)?;
                 save(&cl)?;
-                println!("added version {}", args[1]);
+                if json_mode {
+                    println!(r#"{{"ok":true,"version":"{}"}}"#, args[1]);
+                } else {
+                    println!("added version {}", args[1]);
+                }
+            }
+            "get" => {
+                if args.len() != 2 {
+                    return Err("usage: sigmaos-changelog get <version>".into());
+                }
+                match cl.get_entry(args[1]) {
+                    None => {
+                        return Err(format!("version not found: {}", args[1]));
+                    }
+                    Some(e) => {
+                        if json_mode {
+                            let j = serde_json::to_string_pretty(e).map_err(|e| e.to_string())?;
+                            println!("{j}");
+                        } else {
+                            println!("version: {}", e.version);
+                            println!("date:    {}", e.date.format("%Y-%m-%d"));
+                            if !e.added.is_empty() {
+                                println!("added:   {}", e.added.join(", "));
+                            }
+                            if !e.changed.is_empty() {
+                                println!("changed: {}", e.changed.join(", "));
+                            }
+                            if !e.fixed.is_empty() {
+                                println!("fixed:   {}", e.fixed.join(", "));
+                            }
+                            if !e.security.is_empty() {
+                                println!("security: {}", e.security.join(", "));
+                            }
+                        }
+                    }
+                }
             }
             "list" => {
-                for v in cl.list_versions() {
-                    println!("{}", v);
+                let versions = cl.list_versions();
+                if json_mode {
+                    let j = serde_json::to_string(&versions).map_err(|e| e.to_string())?;
+                    println!("{j}");
+                } else {
+                    for v in versions {
+                        println!("{v}");
+                    }
                 }
             }
             "render" => {
-                print!("{}", cl.render_markdown());
+                if json_mode {
+                    // JSON mode: serialize the full changelog structure
+                    let j = serde_json::to_string_pretty(&cl).map_err(|e| e.to_string())?;
+                    println!("{j}");
+                } else {
+                    print!("{}", cl.render_markdown());
+                }
+            }
+            "stats" => {
+                let count = cl.entries.len();
+                let total_items: usize = cl
+                    .entries
+                    .values()
+                    .map(|e| {
+                        e.added.len()
+                            + e.changed.len()
+                            + e.fixed.len()
+                            + e.security.len()
+                            + e.deprecated.len()
+                            + e.removed.len()
+                    })
+                    .sum();
+                if json_mode {
+                    println!(r#"{{"versions":{},"total_items":{}}}"#, count, total_items);
+                } else {
+                    println!("versions:    {count}");
+                    println!("total items: {total_items}");
+                }
             }
             "path" => {
-                println!("{}", state_path().display());
+                let p = state_path().display().to_string();
+                if json_mode {
+                    println!(r#"{{"path":"{}"}}"#, p);
+                } else {
+                    println!("{p}");
+                }
             }
             other => return Err(format!("unknown command: {}", other)),
         }
