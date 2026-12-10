@@ -2351,3 +2351,21 @@ dpkg-dev Debian surface is now complete.
   SigmaOS-deb-systemd-invoke, SigmaOS-dpkg-buildtree,
   SigmaOS-dpkg-statoverride, and SigmaOS-mmdebstrap in the meta
   worktree.
+
+## SigmaOS-dpkg-query — component completion & fleet status sweep (2026-12-10)
+
+- Finished the in-flight `SigmaOS-dpkg-query` checkout: added
+  `#![forbid(unsafe_code)]`, 9 AAA CLI integration tests
+  (`tests/cli.rs`, fixture admindir covering -l/-W/-s/-S/-L and all
+  error exits), `COMPONENT.toml`, `AGENTS.md`, `tools-sigmaos.sh`,
+  GPL-3.0 `LICENSE`, `.gitignore`.
+- Gates: 8 unit + 9 integration tests pass, `clippy --all-targets
+  -D warnings` clean, `fmt --check` clean.
+- Created private GitHub repo and pushed (`bcd76bc`); registered in
+  SigmaOS-meta `COMPONENTS.toml` + `COMPONENTS-ACTIVE.toml`
+  (`8630430d6c`).
+- Ran `generate_agent_status.py` fleet-wide: 1,811 status files
+  rewritten; launched background sweep committing
+  `AI-AGENT-STATUS.md`-only changes per repo and pushing (5 repos
+  skipped — they carry unrelated in-flight code changes:
+  apt-sortpkgs, cpio, finger, nl, meta).
