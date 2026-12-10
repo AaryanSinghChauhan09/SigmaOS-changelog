@@ -11,8 +11,8 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 - **Implementation:** Rust crate — 2 source file(s), ~4390 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** `tests/` present · **CI workflows:** 0
-- **Last commit:** chore: regenerate agent status (2026-12-09)
-- **Working tree:** 1965 uncommitted change(s)
+- **Last commit:** devlog: add SigmaOS-debconf debconf-apt-progress and refresh agent status (2026-12-09)
+- **Working tree:** clean
 
 ## Connection status
 
