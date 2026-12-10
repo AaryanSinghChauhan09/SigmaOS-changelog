@@ -2191,6 +2191,22 @@ scaffold grep now shows ~24 generic-named repos, several already real
   tests + 4 AAA CLI integration tests passing, pushed on `main`
   (`a65e879`).
 
+## SigmaOS-debclean — xclean, Quilt Guard & JSON Output (2026-12-10)
+
+- **Expanded `xclean` Parity**: Added top-level `.pc/`, `*.orig`,
+  `*.rej`, `debian/*.upload`, `debian/autoreconf.before`, and
+  `debian/autoreconf.after` classification in `src/lib.rs`.
+- **Added Quilt `.pc/applied-patches` Safety Guard**: Added
+  `applied_quilt_patches` inspection; `--xclean --yes` now refuses to
+  delete `.pc/` while patches are still applied unless `--force` is
+  passed.
+- **Added `--dry-run --json` Output**: Added `render_plan_json` with
+  proper escaping, `applied_patches`, `count`, and `artifacts` array.
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 9 unit
+  tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
+  pushed to GitHub `main`.
+
 
 ## SigmaOS-debconf — dpkg-preconfigure + dpkg-reconfigure (2026-12-09)
 
