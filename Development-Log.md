@@ -2221,6 +2221,25 @@ scaffold grep now shows ~24 generic-named repos, several already real
   pushed on `main` (`7c62e41`).
 
 
+## Fleet test coverage deepening — dpkg-shlibs, dpkg-genchanges, dpkg-* batch
+
+Expanded AAA test suites across the dpkg-* component family:
+
+**SigmaOS-dpkg-shlibs** (`cd75cc7`): 3 → 26 tests
+- ELF header: 32-bit BE ARM, 64-bit LE AArch64/i386, RISC-V float ABI flags, non-ELF rejection
+- SymbolFile: multi-dep templates, arch-specific filtering (amd64 drops arm64 symbols), template mode tag preservation, deprecated exclude/include, empty input, meta-field roundtrip
+- Symbol: add/has_tag, parse_symbolspec (basic + dep_id), clone_deep, mark_found/mark_not_found lifecycle
+- CLI: is-elf true/false, library-paths, unknown subcommand exit
+
+**SigmaOS-dpkg-genchanges** (`a8b98a5`): 3 → 14 tests
+- parse_changelog_head: standard entry, urgency=high, bullet extraction, empty rejection
+- changes_headers: standard field extraction, empty text
+- inspect_deb: real .deb roundtrip (skips if dpkg-deb absent), non-deb rejection
+- CLI: help/usage, unknown flag nonzero exit, no-args fails without debian/changelog
+
+Also fixed stale target/ tracking in SigmaOS-dpkg-scanpackages and SigmaOS-dpkg-scansources
+(git rm --cached target/ + .gitignore added + pushed).
+
 ## SigmaOS-dpkg-gensymbols + SigmaOS-dpkg-shlibdeps — dpkg-dev gap closure complete
 
 Implemented the two remaining Debian dpkg-dev components, closing the
