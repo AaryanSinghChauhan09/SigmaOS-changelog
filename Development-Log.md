@@ -2221,7 +2221,7 @@ scaffold grep now shows ~24 generic-named repos, several already real
   pushed on `main` (`7c62e41`).
 
 
-## Fleet test coverage deepening — dpkg-shlibs, dpkg-genchanges, dpkg-* batch
+## Fleet test coverage deepening — dpkg-shlibs, dpkg-genchanges, dpkg-buildpackage
 
 Expanded AAA test suites across the dpkg-* component family:
 
@@ -2236,6 +2236,10 @@ Expanded AAA test suites across the dpkg-* component family:
 - changes_headers: standard field extraction, empty text
 - inspect_deb: real .deb roundtrip (skips if dpkg-deb absent), non-deb rejection
 - CLI: help/usage, unknown flag nonzero exit, no-args fails without debian/changelog
+
+**SigmaOS-dpkg-buildpackage** (`f1b3fa5`): 1 → 10 tests
+- plan(): BinaryOnly/SourceOnly/Full build kinds all produce non-empty plans
+- CLI: --dry-run prints plan and exits 0, unknown flag exits nonzero, -S flag accepted
 
 Also fixed stale target/ tracking in SigmaOS-dpkg-scanpackages and SigmaOS-dpkg-scansources
 (git rm --cached target/ + .gitignore added + pushed).
