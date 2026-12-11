@@ -8,16 +8,16 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-changelog
 - **Description:** SigmaOS changelog management for rolling releases
-- **Implementation:** Rust crate — 2 source file(s), ~301 LOC
+- **Implementation:** Rust crate — 2 source file(s), ~384 LOC
 - **Language:** rust · **Maturity:** unknown
 - **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** chore: remove accidentally committed nested sigmaos-work snapshot (2026-12-10)
+- **Last commit:** chore: remove accidentally committed nested sigmaos-work snapshot (2026-12-11)
 - **Working tree:** clean
 
 ## Connection status
 
 - **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-changelog.git
-- **Unpushed commits:** 1
+- **Unpushed commits:** 0
 - **Registry:** declared in COMPONENTS.toml
 - **Interconnect:** `tools-sigmaos.sh` present
 - **Provides:** —
