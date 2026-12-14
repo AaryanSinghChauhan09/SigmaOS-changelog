@@ -2386,3 +2386,33 @@ dpkg-dev Debian surface is now complete.
   SigmaOS-kernel-linux, SigmaOS-meta, SigmaOS-nl, SigmaOS-process,
   SigmaOS-readlink, SigmaOS-realpath, SigmaOS-shred, SigmaOS-sys,
   SigmaOS-systemd, SigmaOS-system-profile.
+
+## SigmaOS-dpkg-deb — implemented & published (2026-12-14)
+
+- New component `sigmaos-work/SigmaOS-dpkg-deb`: dpkg-deb(1)-compatible
+  `.deb` tool in Rust (~1,900 LOC lib + ~370 LOC CLI), depending on
+  `sigmaos-dpkg` for `ar` parsing.
+- Commands: `-b/--build`, `-c/--contents`, `-I/--info [cfile...]`,
+  `-f/--field`, `-W/--show`, `-e/--control`, `-x/--extract`,
+  `-X/--vextract`, `-R/--raw-extract`, `--ctrl-tarfile`,
+  `--fsys-tarfile`; options `-z#`/`-Z<gzip|xz|zstd|none>`,
+  `--root-owner-group`, `--nocheck`, `--showformat`, `--deb-format`,
+  `--threads-max`, `--[no-]uniform-compression`, `-v/-D`.
+- Build replicates dpkg-deb 1.22.x: `DEBIAN/` permission gate
+  (0755–0775), control validation order, `./`-prefixed tar members with
+  GNU longlink entries, deferred-symlink ordering in data.tar,
+  normalized control.tar modes, verbatim ar member headers.
+- `-c` listing matches GNU tar `-tvf` column algorithm; `-I cfile`
+  emulates tempdir extraction via virtual FS (lexical `.`/`..`,
+  symlink resolution, ELOOP/ENOTDIR/ENOENT diagnostics, abort-on-stat-
+  failure semantics).
+- Differential vs real dpkg-deb 1.22.6: all read ops byte-identical,
+  build archives listing-identical, usage/error diagnostics identical
+  (arity errors + help trailer catalog).
+- Gates: 15 AAA CLI tests, `clippy --all-targets -D warnings`,
+  `fmt --check` — all clean.
+- Published private GitHub repo (`135118f` + status commit `e39b5fe`);
+  registered in SigmaOS-meta `COMPONENTS.toml` +
+  `COMPONENTS-ACTIVE.toml` (`8585d8eccb`), `make verify` green.
+- Remaining parity gaps tracked in COMPONENT.toml: `--compare`,
+  `--deb-format 0.939000`, full `--showformat` templates.
