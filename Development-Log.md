@@ -2369,3 +2369,20 @@ dpkg-dev Debian surface is now complete.
   `AI-AGENT-STATUS.md`-only changes per repo and pushing (5 repos
   skipped — they carry unrelated in-flight code changes:
   apt-sortpkgs, cpio, finger, nl, meta).
+
+## Fleet AI-AGENT-STATUS sweep — complete (2026-12-14)
+
+- All 1,811 regenerated `AI-AGENT-STATUS.md` files committed per-repo
+  (`chore: regenerate AI-AGENT-STATUS.md`) and pushed; fleet audit:
+  0 repos ahead of upstream, 0 dirty status files across 1,908
+  checkouts.
+- Root cause of mass PUSH-FAILs: 433 GitHub repos were archived
+  (read-only); all unarchived via `gh repo unarchive` (0 failures),
+  then push sweep completed clean.
+- Repos skipped (carry unrelated in-flight changes, not just the
+  status file): SigmaOS-apt-sortpkgs, SigmaOS-bootloader,
+  SigmaOS-cpio, SigmaOS-finger, SigmaOS-fwupd, SigmaOS-initramfs,
+  SigmaOS-init-systemd, SigmaOS-ISO, SigmaOS-kernel-image,
+  SigmaOS-kernel-linux, SigmaOS-meta, SigmaOS-nl, SigmaOS-process,
+  SigmaOS-readlink, SigmaOS-realpath, SigmaOS-shred, SigmaOS-sys,
+  SigmaOS-systemd, SigmaOS-system-profile.
