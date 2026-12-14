@@ -2416,3 +2416,35 @@ dpkg-dev Debian surface is now complete.
   `COMPONENTS-ACTIVE.toml` (`8585d8eccb`), `make verify` green.
 - Remaining parity gaps tracked in COMPONENT.toml: `--compare`,
   `--deb-format 0.939000`, full `--showformat` templates.
+
+## SigmaOS-hexdump — component completion & publication (2026-12-14)
+
+- Completed the in-flight `SigmaOS-hexdump` checkout
+  (`~/sigmaos-work/SigmaOS-hexdump`): fixed `fmt_e` arity breakage
+  (new `hash` param), resolved all clippy `-D warnings` findings
+  (`while_immutable_condition`, collapsible match, index loops →
+  `array::from_fn`, dead assignments), replaced the boilerplate
+  `Component`/`ComponentLifecycle` scaffold test with 6 real AAA
+  integration tests whose expected output was captured from the
+  reference `hexdump`.
+- Gates: `cargo build`, `cargo test` (6/6), `cargo clippy
+  --all-targets -D warnings`, `cargo fmt --check` all clean.
+  Differential smoke vs util-linux hexdump 2.39.3: byte-identical
+  output across -b/-c/-C/-d/-o/-x/-v/-n/-s, -e custom specs, -f
+  format files, and empty/zeros/random fixtures; error paths
+  (`%s requires a precision`) match too.
+- Filled contract files: `COMPONENT.toml` (tier 2, beta,
+  provides hexdump/sigmaos-hexdump), `README.md`, `STATUS.md`,
+  `AGENTS.md`, `tools-sigmaos.sh`, `.gitignore` (track Cargo.lock).
+- `git init` + initial commit `c19db53`; created public GitHub repo
+  and pushed; `AI-AGENT-STATUS.md` generated + pushed (`6b0032b`).
+- Registered in SigmaOS-meta `COMPONENTS.toml` +
+  `COMPONENTS-ACTIVE.toml` (`3a71ac1450`, note updated to published
+  in `382aeb76d8`); `make verify` 29 pass / 2 warn / 0 fail.
+- Cleanup: restored `~/src/lib.rs` in SigmaOS-changelog (stray
+  older hexdump copy had overwritten the changelog lib, breaking
+  its build) and untracked the nested
+  `sigmaos-work/SigmaOS-hexdump/STATUS.md` from this repo (`5b37676`).
+- Ran `generate_agent_status.py` fleet-wide (176 status files
+  regenerated); background sweep committing+pushing
+  `AI-AGENT-STATUS.md`-only changes per repo.
