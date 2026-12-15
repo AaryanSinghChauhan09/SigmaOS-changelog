@@ -2233,6 +2233,19 @@ scaffold grep now shows ~24 generic-named repos, several already real
   tests + 3 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
   pushed on `main` (`c384129`).
 
+## SigmaOS-equivs — Maintainer Scripts & Multi-Arch (2026-12-15)
+
+- **Added Maintainer Scripts (`0o755`)**: Added `build_tar_with_modes`,
+  `build_deb_with_scripts`, and `--preinst`/`--postinst`/`--prerm`/
+  `--postrm` CLI flags embedding executable maintainer scripts into
+  `control.tar.gz`.
+- **Added `Multi-Arch` Validation**: Added `valid_multi_arch` (`no`,
+  `same`, `foreign`, `allowed`) in `MetaPackage::validate`.
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 8 unit
+  tests + 2 AAA CLI integration tests (`tests/integration_test.rs`)
+  passing, pushed on `main` (`38e30c3`).
+
 
 ## Fleet test coverage deepening — dpkg-shlibs, dpkg-genchanges, dpkg-buildpackage, batch-7
 
