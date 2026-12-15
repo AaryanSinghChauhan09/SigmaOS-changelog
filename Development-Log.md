@@ -2494,3 +2494,35 @@ dpkg-dev Debian surface is now complete.
   synced — new `Component-SigmaOS-dpkg-split.md`, `Components.md`
   index → 4317, plus 3 stale registry pages refreshed (hub,
   installer, tee descriptions); pushed `8c4e8fc`.
+
+## SigmaOS-dpkg-query — upstream parity rewrite & wiki sync (2026-12-15)
+
+- Completed the near-full rewrite of `sigmaos-work/SigmaOS-dpkg-query`
+  (~4,500 LOC lib + CLI) to match real `dpkg-query` 1.22.6ubuntu6.6,
+  porting the upstream pkg-hash/pkg-spec model from the extracted
+  Ubuntu source (`pkg-spec.c`, `pkg-hash.c`, `parse.c`,
+  `src/query/main.c`).
+- Key semantics landed: per-arg singleton resolution inside each
+  action loop (interleaved stdout/stderr like real), Ubuntu patch
+  ambiguous-name → native-arch rewrite + `pkg_hash_find_pkg`
+  blank-create, pkgset creation for every dependency name (phantom
+  `un` rows in `-l`/`-W`), available-arch slot adoption at pkginfo
+  creation, `PRIORITYINFOS` OTHER-slot verbatim priorities,
+  `-S` pkg-hash-order iteration with filefrag FIEMAP physical-offset
+  sorting, `db-fsys:` field gating + `.list` mtime for
+  `db-fsys:Last-Modified`, glibc fnmatch bracket/`!`-negation rules,
+  and strerror-style infodb open/read error messages
+  (`failed to open package info file` vs `reading package info
+  file`, no `(os error N)` suffix).
+- Differential sweep `/tmp/dq-sweep.sh` (~504 cases across 7
+  synthetic admindirs + `/var/lib/dpkg`): 496 pass; the only diffs
+  are intentional SigmaOS `--version` branding.
+- Gates: `cargo test` (4 unit + 10 AAA integration, 3 stale tests
+  updated to real behavior), `clippy --all-targets -D warnings`,
+  `fmt --check` — all clean. Committed `6f1af30`, pushed.
+- Wiki: expanded `SigmaOS-dpkg-query.md` + `SigmaOS-dpkg-deb.md`
+  pages in sigmaos-wiki-staging with verified-parity details and
+  clippy/fmt gates; pushed `98af5275`.
+- Fleet sync: all component checkouts verified pushed; 4 repos carry
+  unrelated in-flight work from other sessions (cpio, factor,
+  mac-installer, nl) — left untouched.
