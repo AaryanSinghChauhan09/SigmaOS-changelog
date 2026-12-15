@@ -2246,6 +2246,20 @@ scaffold grep now shows ~24 generic-named repos, several already real
   tests + 2 AAA CLI integration tests (`tests/integration_test.rs`)
   passing, pushed on `main` (`38e30c3`).
 
+## SigmaOS-lintian — Overrides & .dsc/.changes Policy Checks (2026-12-15)
+
+- **Added `lintian-overrides` Support**: Implemented `OverrideRule`,
+  `parse_overrides`, and `apply_overrides` in `src/lib.rs`, with
+  auto-loading of `debian/source/lintian-overrides`, `--override-file`,
+  and `--show-overrides` in `src/main.rs`.
+- **Added `.dsc` & `.changes` Policy Checks**: Implemented `lint_dsc`
+  and `lint_changes` validating required deb822 fields, Debian version
+  syntax, `Checksums-Sha256`, and referenced file existence.
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 19 unit
+  tests + 2 AAA CLI integration tests (`tests/integration_test.rs`)
+  passing, pushed on `main` (`da76e8b`).
+
 
 ## Fleet test coverage deepening — dpkg-shlibs, dpkg-genchanges, dpkg-buildpackage, batch-7
 
