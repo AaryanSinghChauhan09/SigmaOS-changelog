@@ -2528,3 +2528,37 @@ dpkg-dev Debian surface is now complete.
   mac-installer, nl) — left untouched.
 - Also synced the expanded pages into the umbrella `SigmaOS.wiki.git`
   (created missing `SigmaOS-dpkg-deb/` Home dir); pushed `03a3f766`.
+
+## 2025-12-15 — SigmaOS-dpkg-shlibdeps parity port
+
+- Full rewrite of `src/lib.rs` (~2100 lines) as a line-level port of
+  upstream `dpkg-shlibdeps.pl` (dpkg 1.22.6ubuntu6.6) plus its
+  `Dpkg::Shlibs` / `SymbolFile` / `Substvars` / `Deps` modules:
+  perl-style dep AST (Simple/AND/OR, build_dep, reduce_restrictions),
+  `%exec` analysis map, `#MINVER#` first-occurrence templating,
+  substvars `?=` optional vars, and `$!` errno parity for die-exit
+  statuses (exit 2 vs 25 now matches the real tool).
+- `src/main.rs` rewritten as a faithful port of the Perl arg parser:
+  `dependencyfield` defaults to `Depends`, `%exec` IndexMap ordering,
+  `-d` warns-but-continues on unknown fields, usageerr → exit 2.
+- `sigmaos-dpkg-shlibs`: `debug()` now writes stdout (perl `print`),
+  `Object: Clone`, added `SymbolFile::lookup_symbol_with_soname`
+  matching perl list-context `lookup_symbol`.
+- Fixed during differential testing: symbol-path minver uses the
+  symbol's own `get_minver` (not `smallest_version`), `#MINVER#` is
+  8 chars (was 7 → garbage `(>= 3.1~)#`), shlibs line chomping
+  `s/\s*\n$//`, substvars attr regex `\w[-:0-9A-Za-z]*`, build-deps
+  minver adjustment via `Build-Depends-Packages`.
+- Differential harness `/tmp/sld-diff.sh` (symlinked binary as
+  `dpkg-shlibdeps` for byte-exact progname): 29/32 cases identical
+  across stdout+stderr+rc. Remaining diffs: `--version` (intentional
+  SigmaOS branding) and `-vv`/`-vvv` debug ordering (perl hash order
+  vs deterministic sorted — judged unmatchable).
+- Gates: `cargo test` 10/10 AAA, `clippy --all-targets -D warnings`,
+  `fmt --check` clean in both shlibdeps and shlibs repos.
+- Published: shlibs `955e99f`, shlibdeps `2cd32e0` + COMPONENT.toml
+  maturity update `e02b362`, all pushed to main.
+- Wiki: expanded `SigmaOS-dpkg-shlibdeps.md` + `Home.md` in
+  sigmaos-wiki-staging (`e3ca3974`) and synced into umbrella
+  `SigmaOS.wiki.git` (`a276a69b`, pushed to `main`; stray `master`
+  ref created then deleted).
