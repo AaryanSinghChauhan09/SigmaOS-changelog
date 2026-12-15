@@ -2526,3 +2526,5 @@ dpkg-dev Debian surface is now complete.
 - Fleet sync: all component checkouts verified pushed; 4 repos carry
   unrelated in-flight work from other sessions (cpio, factor,
   mac-installer, nl) — left untouched.
+- Also synced the expanded pages into the umbrella `SigmaOS.wiki.git`
+  (created missing `SigmaOS-dpkg-deb/` Home dir); pushed `03a3f766`.
