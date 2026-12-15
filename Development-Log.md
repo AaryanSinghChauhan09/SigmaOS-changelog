@@ -2448,3 +2448,49 @@ dpkg-dev Debian surface is now complete.
 - Ran `generate_agent_status.py` fleet-wide (176 status files
   regenerated); background sweep committing+pushing
   `AI-AGENT-STATUS.md`-only changes per repo.
+
+## SigmaOS-dpkg-split — component implementation & publication (2026-12-15)
+
+- Implemented `SigmaOS-dpkg-split` (`~/sigmaos-work/SigmaOS-dpkg-split`),
+  a `dpkg-split(1)`-compatible `.deb` archive splitter/joiner in Rust:
+  `-s/--split` (`-S/--partsize`, `-a/--arch` via control fields,
+  `--msdos` 8.3 names, `-o` prefix), `-j/--join`, `-I/--info`,
+  `-a/--auto` depot accumulation, `-l/--listq`, `-d/--discard`,
+  `--depotdir`/`--admindir`/`--root` (`<admindir>/parts/` +
+  `<admindir>/parts/parts/` layout), `-Q/--npquiet`.
+- `src/lib.rs` (~950 LOC): ar/tar handling via `sigmaos_dpkg::DebArchive`,
+  `debian-split` 2.1 descriptor format, split/join/info/discard, depot
+  state machine (`auto_accumulate`, `list_depot`, `depot_dir`).
+  `src/main.rs` (~360 LOC): CLI with reference-faithful diagnostics.
+- Differential-verified against system `dpkg-split` 1.22.6: generated
+  part `.deb` files **byte-identical** (including ar headers), joined
+  output byte-identical, and stdout/stderr/exit-code identical across
+  ~40 probed cases — usage errors (`need an action option`,
+  `--split takes at most a source filename and destination prefix`,
+  `{opt} option takes a value`, `unknown option X`), `--partsize`
+  validation (`invalid integer` vs `part size is far too large or is
+  not positive`), `-I` part blocks + `is not an archive part` rc=0,
+  `-j` missing/mismatched parts (`still want N and M`,
+  `part N is missing`, errno-suffixed `is not an archive part:
+  Success|Inappropriate ioctl for device`), `-a` depot file/join
+  (`File 'x' is not part of a multipart archive.` rc=1 on stdout),
+  `-l`/`-d` depot listing and discard.
+- Fixed during verification: leading blank line in `--help`, no-args
+  usage error, all operand-count/option-value diagnostics, `-I`
+  abort-on-unreadable rc=2, `-a` not-part message stream (stdout),
+  join errno suffix model (ENOTTY before first successful part read,
+  `Success` after), stray test artifact committed then removed
+  (tests now write join output inside tempdirs; `/*.deb` ignored).
+- Gates: `cargo build`, `cargo test` (9 unit + 8 AAA integration),
+  `cargo clippy --all-targets -D warnings`, `cargo fmt --check` clean.
+- `git init` + commit `d322979`; created public GitHub repo
+  `AaryanSinghChauhan09/SigmaOS-dpkg-split` and pushed; generated +
+  pushed `AI-AGENT-STATUS.md` (`800794a`).
+- Registered in SigmaOS-meta `COMPONENTS.toml` +
+  `COMPONENTS-ACTIVE.toml` (`d964780e09`); `make verify` 30 pass /
+  0 warn / 0 fail; meta pushed.
+- Wiki: `generate_pages.py` emitted `SigmaOS-dpkg-split.md` +
+  `SigmaOS-dpkg-split/Home.md`; `generate_component_wiki.py` output
+  synced — new `Component-SigmaOS-dpkg-split.md`, `Components.md`
+  index → 4317, plus 3 stale registry pages refreshed (hub,
+  installer, tee descriptions); pushed `8c4e8fc`.
