@@ -2562,3 +2562,30 @@ dpkg-dev Debian surface is now complete.
   sigmaos-wiki-staging (`e3ca3974`) and synced into umbrella
   `SigmaOS.wiki.git` (`a276a69b`, pushed to `main`; stray `master`
   ref created then deleted).
+
+## 2025-12-15 — SigmaOS-dpkg-parsechangelog perl-warn parity
+
+- Ported perl lazy-numification warnings end-to-end:
+  `abort_early` range-parse aborts (Changelog.pm:434) and `_data_range`
+  count/offset coercion warnings (lines 379-388), with exact message
+  format `Argument "X" isn't numeric in numeric OP (SYM) at
+  .../Dpkg/Changelog.pm line N[, <HANDLE> line M].`.
+- Added `IoCtx` filehandle-context model so diagnostics distinguish
+  `<$filehandle>` (named file), `<$output_pipe>` (compressed input
+  read via decompress pipe), and `<STDIN>` (`-` input) in both
+  parse-phase and post-parse warning sites; tracks last-read line
+  number for the `<HANDLE> line M` suffix.
+- Differential vs Ubuntu `dpkg-parsechangelog` 1.22.6ubuntu6.6:
+  **38/38 PASS** on the option-matrix sweep (stdout+stderr+rc
+  byte-compared) plus real-changelog sweeps on gzipped dpkg/bash
+  changelogs across --all/--reverse/-c/-s/-u/-f/-t/-o/-S/--format
+  rfc822 and stdin paths — all identical.
+- Gates: `cargo test` (7 unit + 1 AAA integration),
+  `clippy --all-targets -D warnings`, `fmt --check` — all clean.
+- Published: `c3d0292` (parity port) + `8f822b2` (COMPONENT.toml
+  maturity evidence), pushed to main.
+- Wiki: expanded `SigmaOS-dpkg-parsechangelog.md` + `Home.md` in
+  sigmaos-wiki-staging (`ffd519e0`) and umbrella `SigmaOS.wiki.git`
+  (`cafb622`, pushed to `main`).
+- Known gap recorded in COMPONENT.toml: `--distribution` filter;
+  perl hash-order diagnostics replaced by deterministic sorted order.
