@@ -2220,6 +2220,19 @@ scaffold grep now shows ~24 generic-named repos, several already real
   tests + 4 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
   pushed on `main` (`7c62e41`).
 
+## SigmaOS-apt-cacher — CacheStore, Offline Mode & Import/Export (2026-12-10)
+
+- **Added `CacheStore` & Offline Mode**: Implemented path-traversal-safe
+  `safe_path`, `lookup`, atomic `store` (with fail-fast `AcError::Offline`
+  when `offline_mode = true` or `--offline` is active), `import_dir`, and
+  `export_dir` in `src/lib.rs`.
+- **Added CLI Subcommands**: Wired `cache-get <rel-path>`, `import <src>`,
+  `export <dst>`, and `--offline` in `src/main.rs`.
+- **Verified**: `#![forbid(unsafe_code)]`, `cargo fmt --all --check`,
+  `cargo clippy --all-targets --all-features -- -D warnings`, 9 unit
+  tests + 3 AAA CLI integration tests (`tests/cli_aaa.rs`) passing,
+  pushed on `main` (`c384129`).
+
 
 ## Fleet test coverage deepening — dpkg-shlibs, dpkg-genchanges, dpkg-buildpackage, batch-7
 
