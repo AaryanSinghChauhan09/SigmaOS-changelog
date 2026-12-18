@@ -146,3 +146,55 @@ fn load_missing_file_returns_err() {
     // Assert
     assert!(result.is_err());
 }
+
+// --- debian/changelog rendering & validation ----------------------------------
+
+#[test]
+fn debian_changelog_renders_valid_stanza() {
+    // Arrange
+    let mut cl = Changelog::new();
+    cl.add_entry(make_entry("2026.12.01-1")).unwrap();
+
+    // Act
+    let deb = cl
+        .render_debian(
+            "sigmaos-changelog",
+            "trixie-sigmaos",
+            "medium",
+            "SigmaOS Maintainers",
+            "maintainers@sigmaos.org",
+        )
+        .unwrap();
+
+    // Assert
+    assert!(deb.contains("sigmaos-changelog (2026.12.01-1) trixie-sigmaos; urgency=medium"));
+    assert!(deb.contains("  * Added: 2026.12.01-1 added item"));
+    assert!(deb.contains("  * Fixed: 2026.12.01-1 fix"));
+    assert!(deb.contains(" -- SigmaOS Maintainers <maintainers@sigmaos.org>  "));
+}
+
+#[test]
+fn debian_changelog_rejects_invalid_package_and_urgency() {
+    // Arrange
+    let cl = Changelog::new();
+
+    // Act
+    let bad_pkg = cl.render_debian(
+        "Invalid_Pkg",
+        "trixie-sigmaos",
+        "medium",
+        "SigmaOS Maintainers",
+        "maintainers@sigmaos.org",
+    );
+    let bad_urg = cl.render_debian(
+        "sigmaos-changelog",
+        "trixie-sigmaos",
+        "bogus",
+        "SigmaOS Maintainers",
+        "maintainers@sigmaos.org",
+    );
+
+    // Assert
+    assert!(bad_pkg.is_err());
+    assert!(bad_urg.is_err());
+}

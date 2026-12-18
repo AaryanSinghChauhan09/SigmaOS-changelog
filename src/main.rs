@@ -30,10 +30,15 @@ fn usage() -> ! {
     eprintln!("  get <version>             Show one version entry");
     eprintln!("  list                      List all versions");
     eprintln!("  render                    Render changelog as markdown");
+    eprintln!("  render-debian <package>   Render valid debian/changelog entries");
     eprintln!("  path                      Show state file path");
     eprintln!("  stats                     Summary statistics");
     eprintln!("flags:");
     eprintln!("  --json                    Machine-readable JSON output");
+    eprintln!("  --suite <name>            Debian suite (default: trixie-sigmaos)");
+    eprintln!("  --urgency <level>         Debian urgency (default: medium)");
+    eprintln!("  --maintainer <name>       Maintainer name");
+    eprintln!("  --email <addr>            Maintainer email");
     exit(2);
 }
 
@@ -122,6 +127,49 @@ fn main() {
                     println!("{j}");
                 } else {
                     print!("{}", cl.render_markdown());
+                }
+            }
+            "render-debian" => {
+                let mut suite = "trixie-sigmaos".to_string();
+                let mut urgency = "medium".to_string();
+                let mut maintainer = "SigmaOS Maintainers".to_string();
+                let mut email = "maintainers@sigmaos.org".to_string();
+                let mut positional: Vec<&str> = Vec::new();
+                let mut i = 1;
+                while i < args.len() {
+                    match args[i].as_str() {
+                        "--suite" => {
+                            i += 1;
+                            suite = args.get(i).ok_or("--suite requires a value")?.to_string();
+                        }
+                        "--urgency" => {
+                            i += 1;
+                            urgency = args.get(i).ok_or("--urgency requires a value")?.to_string();
+                        }
+                        "--maintainer" => {
+                            i += 1;
+                            maintainer = args
+                                .get(i)
+                                .ok_or("--maintainer requires a value")?
+                                .to_string();
+                        }
+                        "--email" => {
+                            i += 1;
+                            email = args.get(i).ok_or("--email requires a value")?.to_string();
+                        }
+                        other => positional.push(other),
+                    }
+                    i += 1;
+                }
+                if positional.len() != 1 {
+                    return Err("usage: sigmaos-changelog render-debian <package> [--suite S] [--urgency U]".into());
+                }
+                let deb = cl.render_debian(positional[0], &suite, &urgency, &maintainer, &email)?;
+                if json_mode {
+                    let j = serde_json::json!({ "package": positional[0], "suite": suite, "urgency": urgency, "changelog": deb });
+                    println!("{j}");
+                } else {
+                    print!("{deb}");
                 }
             }
             "stats" => {

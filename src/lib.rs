@@ -100,6 +100,55 @@ impl Changelog {
         md
     }
 
+    /// Render all entries in Debian `debian/changelog` format compatible with `dpkg-parsechangelog`.
+    pub fn render_debian(
+        &self,
+        package: &str,
+        suite: &str,
+        urgency: &str,
+        maintainer: &str,
+        email: &str,
+    ) -> Result<String, String> {
+        validate_debian_package_name(package)?;
+        validate_debian_suite(suite)?;
+        validate_debian_urgency(urgency)?;
+        if maintainer.trim().is_empty() || maintainer.contains('\n') {
+            return Err("invalid maintainer name".into());
+        }
+        if email.trim().is_empty() || email.contains(['<', '>', '\n', ' ']) {
+            return Err("invalid maintainer email".into());
+        }
+
+        let mut out = String::new();
+        for version in self.entries.keys().rev() {
+            if let Some(entry) = self.entries.get(version) {
+                out.push_str(&format!(
+                    "{package} ({version}) {suite}; urgency={urgency}\n\n"
+                ));
+                let mut has_items = false;
+                for (label, items) in [
+                    ("Added", &entry.added),
+                    ("Changed", &entry.changed),
+                    ("Fixed", &entry.fixed),
+                    ("Security", &entry.security),
+                    ("Deprecated", &entry.deprecated),
+                    ("Removed", &entry.removed),
+                ] {
+                    for item in items {
+                        has_items = true;
+                        out.push_str(&format!("  * {label}: {item}\n"));
+                    }
+                }
+                if !has_items {
+                    out.push_str("  * Maintenance release.\n");
+                }
+                let rfc2822 = entry.date.format("%a, %d %b %Y %H:%M:%S +0000");
+                out.push_str(&format!("\n -- {maintainer} <{email}>  {rfc2822}\n\n"));
+            }
+        }
+        Ok(out)
+    }
+
     pub fn state_path() -> PathBuf {
         if let Ok(p) = std::env::var("SIGMAOS_CHANGELOG_FILE") {
             return PathBuf::from(p);
@@ -139,6 +188,38 @@ impl Changelog {
     pub fn load_from(path: &PathBuf) -> Result<Self, String> {
         let txt = std::fs::read_to_string(path).map_err(|e| e.to_string())?;
         serde_json::from_str(&txt).map_err(|e| e.to_string())
+    }
+}
+
+fn validate_debian_package_name(name: &str) -> Result<(), String> {
+    let bytes = name.as_bytes();
+    if bytes.len() < 2 || !bytes[0].is_ascii_lowercase() && !bytes[0].is_ascii_digit() {
+        return Err(format!("invalid Debian package name: {name}"));
+    }
+    if !bytes
+        .iter()
+        .all(|b| b.is_ascii_lowercase() || b.is_ascii_digit() || matches!(b, b'+' | b'-' | b'.'))
+    {
+        return Err(format!("invalid Debian package name: {name}"));
+    }
+    Ok(())
+}
+
+fn validate_debian_suite(suite: &str) -> Result<(), String> {
+    if suite.is_empty()
+        || !suite
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_' | b'.'))
+    {
+        return Err(format!("invalid Debian suite: {suite}"));
+    }
+    Ok(())
+}
+
+fn validate_debian_urgency(urgency: &str) -> Result<(), String> {
+    match urgency {
+        "low" | "medium" | "high" | "emergency" | "critical" => Ok(()),
+        _ => Err(format!("invalid Debian urgency: {urgency}")),
     }
 }
 
