@@ -1,18 +1,18 @@
 # SigmaOS-changelog
 
-SigmaOS changelog management for rolling releases
+SigmaOS rolling-release and Debian-compatible changelog CLI (`#![forbid(unsafe_code)]`, `GPL-3.0-or-later`).
 
-## Overview
+## Capabilities
 
-`SigmaOS-changelog` is a SigmaOS component repository. It follows the fleet-wide
-engineering principles: single responsibility, fail-fast errors, secure
-defaults, AAA-tested code, and SigmaOS identity only.
+- Rolling JSON state store (`0600` atomic sibling-temp-file + rename) and Markdown renderer (`add`, `get`, `list`, `render`, `path`, `stats`, `--json`).
+- Debian `debian/changelog` emitter (`render-debian <package> [--suite S] [--urgency U] [--maintainer M] [--email E] [--json]`) validated for `dpkg-parsechangelog` compatibility.
 
-## Component Contract
+## Verification
 
-See `COMPONENT.toml` for the machine-readable contract (`provides`,
-`depends_on`, maturity). See `AGENTS.md` for agent/contributor rules.
+- `cargo fmt --all -- --check`
+- `cargo clippy --all-targets --all-features -- -D warnings`
+- `cargo test --offline` (3 unit + 8 integration tests in `tests/integration_test.rs`)
 
-## See Also
+## Roadmap
 
-- [SigmaOS](https://github.com/AaryanSinghChauhan09/SigmaOS) — fleet connector and registry
+- Integrate `render-debian` into `SigmaOS-pkgs/debian/` release automation.
