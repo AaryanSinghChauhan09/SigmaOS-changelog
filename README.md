@@ -40,6 +40,18 @@ as a `.deb` with `dh-cargo` against packaged Rust crates. The intended gate
 is `sbuild` on Debian trixie plus `lintian`/`piuparts`; local `cargo` gates
 above remain the Rust verification path.
 
+For the SigmaOS Debian overlay, `scripts/build-deb.sh` packs the compiled
+binary directly with `dpkg-deb` (version taken from `debian/changelog`):
+
+```sh
+scripts/build-deb.sh --debug --output=dist   # fast debug build
+scripts/build-deb.sh                         # release build → dist/
+```
+
+The resulting `dist/sigmaos-changelog_<version>_<arch>.deb` is validated
+by `tests/build-deb.sh` and can be published into the `trixie-sigmaos`
+reprepro suite via `SigmaOS-pkgs-deb/scripts/publish-deb.sh`.
+
 ## License
 
 GPL-3.0-or-later

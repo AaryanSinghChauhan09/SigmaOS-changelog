@@ -1,0 +1,75 @@
+#!/usr/bin/env bash
+# build-deb.sh — build sigmaos-changelog and pack a Debian binary .deb.
+#
+# This is the pragmatic binary-package path for the SigmaOS Debian
+# overlay: cargo produces the binary, dpkg-deb packs it. The debian/
+# source package (dh-cargo) remains the path for Debian archive
+# submission and is built under sbuild by maintainers.
+#
+# Usage: build-deb.sh [--debug] [--output=DIR]
+set -euo pipefail
+
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT"
+
+PROFILE="release"
+OUT="${ROOT}/dist"
+while [[ $# -gt 0 ]]; do
+    case "$1" in
+        --debug) PROFILE="debug" ;;
+        --output=*) OUT="${1#--output=}" ;;
+        --output) shift; OUT="${1:?--output requires an argument}" ;;
+        -h|--help)
+            echo "usage: build-deb.sh [--debug] [--output=DIR]"
+            exit 0
+            ;;
+        *) echo "build-deb: unknown option: $1" >&2; exit 2 ;;
+    esac
+    shift
+done
+
+# Version comes from the Debian changelog's first stanza.
+VERSION="$(sed -n '1s/.*(\([^)]*\)).*/\1/p' debian/changelog)"
+if [[ -z "$VERSION" ]]; then
+    echo "build-deb: cannot parse version from debian/changelog" >&2
+    exit 1
+fi
+
+if command -v dpkg >/dev/null 2>&1; then
+    ARCH="$(dpkg --print-architecture)"
+else
+    ARCH="$(uname -m)"
+fi
+
+cargo build --locked --profile "$PROFILE"
+
+STAGE="$(mktemp -d)"
+trap 'rm -rf "$STAGE"' EXIT
+mkdir -p "${STAGE}/DEBIAN" \
+         "${STAGE}/usr/bin" \
+         "${STAGE}/usr/share/doc/sigmaos-changelog"
+install -m 755 "target/${PROFILE}/sigmaos-changelog" \
+        "${STAGE}/usr/bin/sigmaos-changelog"
+install -m 644 debian/copyright \
+        "${STAGE}/usr/share/doc/sigmaos-changelog/copyright"
+gzip -9 -n -c debian/changelog \
+    > "${STAGE}/usr/share/doc/sigmaos-changelog/changelog.gz"
+
+cat > "${STAGE}/DEBIAN/control" <<EOF
+Package: sigmaos-changelog
+Version: ${VERSION}
+Architecture: ${ARCH}
+Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
+Section: utils
+Priority: optional
+Depends: libc6
+Description: SigmaOS changelog management for rolling releases
+ sigmaos-changelog records categorized release notes for SigmaOS
+ components and renders them as Markdown or Debian debian/changelog
+ entries.
+EOF
+
+mkdir -p "$OUT"
+DEB="${OUT}/sigmaos-changelog_${VERSION}_${ARCH}.deb"
+dpkg-deb --build --root-owner-group "$STAGE" "$DEB" >/dev/null
+echo "$DEB"
