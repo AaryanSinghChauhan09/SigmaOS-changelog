@@ -2854,3 +2854,14 @@ improvement, release, security, and OS-integration concerns.
 - Re-verified: make debian-audit 170/170; build_debian_live.sh
   --validate-only green (71 pkgs, snapshot pin).
 - gh repo create still rate-limited for SigmaOS-pkgs-deb.
+
+## 2026-12-20 — Debian gap-closing round 5
+
+- SigmaOS-preseed `check` (debconf-communicate) run against the new
+  preseed.cfg — syntax clean.
+- SigmaOS-pkgs-deb overlay-pipeline now also builds
+  sigmaos-live-credentials .deb from SigmaOS-ISO sibling: 6 debs
+  covering every sigmaos-base Depends package (local commit).
+- SigmaOS-ISO hygiene-checks.sh: +5 gates (preseed verifier parses,
+  extras service+enablement, SigmaOS security origin, sigmaos user
+  with no preseeded password) — pushed.
