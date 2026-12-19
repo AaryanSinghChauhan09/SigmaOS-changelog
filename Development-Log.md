@@ -2874,3 +2874,14 @@ improvement, release, security, and OS-integration concerns.
   ungated verify_live_credentials_deb.sh + hygiene-checks.sh — pushed.
 - Verified debian/changelog parses via dpkg-parsechangelog.
 - gh repo create still rate-limited for SigmaOS-pkgs-deb.
+
+## 2026-12-20 — Debian gap-closing round 7
+
+- SigmaOS-ISO debian-live now ships sigmaos-doctor + sigmaos-welcome +
+  welcome.txt in includes.chroot (Arch airootfs parity); build-time
+  presence/syntax gates + squashfs verification added — pushed.
+- Lintian jobs added to SigmaOS-doctor/SigmaOS-welcome CI; ISO
+  debian-packaging job wires verify_live_credentials_deb.sh +
+  hygiene + lintian — pushed (earlier this round).
+- Parity checklist updated: SigmaOS tools row now reflects image
+  parity with changelog pending overlay publish.
