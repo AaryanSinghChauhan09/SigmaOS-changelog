@@ -2885,3 +2885,11 @@ improvement, release, security, and OS-integration concerns.
   hygiene + lintian — pushed (earlier this round).
 - Parity checklist updated: SigmaOS tools row now reflects image
   parity with changelog pending overlay publish.
+
+## 2026-12-20 — Debian gap-closing round 8
+
+- SigmaOS-ISO debian-live: sigmaos-welcome xdg-autostart entry (once
+  per user via seen-marker) + sigmaos-doctor menu .desktop — XFCE
+  parity with Arch session wiring; desktop-file-validate clean;
+  squashfs verifier extended — pushed.
+- gh repo create still rate-limited.
