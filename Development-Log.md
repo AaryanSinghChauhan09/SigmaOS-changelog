@@ -2865,3 +2865,12 @@ improvement, release, security, and OS-integration concerns.
 - SigmaOS-ISO hygiene-checks.sh: +5 gates (preseed verifier parses,
   extras service+enablement, SigmaOS security origin, sigmaos user
   with no preseeded password) — pushed.
+
+## 2026-12-20 — Debian gap-closing round 6
+
+- Lintian CI jobs added to SigmaOS-doctor and SigmaOS-welcome
+  (build-deb.sh -> lintian, errors fail) — pushed.
+- SigmaOS-ISO ci.yml: new debian-packaging job wiring the previously
+  ungated verify_live_credentials_deb.sh + hygiene-checks.sh — pushed.
+- Verified debian/changelog parses via dpkg-parsechangelog.
+- gh repo create still rate-limited for SigmaOS-pkgs-deb.
