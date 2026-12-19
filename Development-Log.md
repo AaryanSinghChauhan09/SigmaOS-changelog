@@ -2676,3 +2676,26 @@ improvement, release, security, and OS-integration concerns.
 - Added `sigmaos-man-pages` (man(7) sections, mdoc, SYNOPSIS-matches-parser
   rule) and `sigmaos-shell-completion` (bash-completion spec, zsh/fish,
   FHS install paths) — global library now 122 entries, all YAML-validated.
+
+## 2026-12-19 (cont.) — Fleet-wide SKILL.md YAML repair + sigmaos-only repos
+
+- **YAML frontmatter fix (fleet-wide)**: audit of all `.agents/skills/*/SKILL.md`
+  found ~1,942 files with invalid YAML — unquoted `description:` values
+  containing `: ` (e.g. `Maintain SigmaOS-x (system): ...`). Mechanically
+  wrapped all description scalars in escaped double quotes; re-scan shows
+  **0 bad of 1,971** per-repo skills. Committed per-repo as
+  `chore: quote SKILL.md description for valid YAML frontmatter`
+  (1,939 repos in sigmaos-work + SigmaOS-meta; awk/mysql/postgresql +
+  10 scaffold repos in ~/sigmaos).
+- **SigmaOS-only repos covered**: 10 scaffold components that exist only in
+  `~/sigmaos` (about, archive, disk, files, image-viewer, media-player,
+  notify, pkg, power, text-editor) received `sigmaos-*-maintenance` skills
+  with honest "Scaffold" maturity status and domain parity notes
+  (freedesktop About, archive-extraction safety, udisks2, MPRIS2, etc.) plus
+  AGENTS.md pointers. `SigmaOS-mmdebstrap.wiki` skipped (wiki repo, not a
+  component).
+- **Pre-existing skill repaired**: `SigmaOS-herdr/.agents/skills/triage`
+  had broken YAML (unescaped inner quotes in description) — converted to
+  folded scalar; now parses.
+- Global library unchanged at 122 entries; per-repo fleet coverage remains
+  100% across both checkouts.
