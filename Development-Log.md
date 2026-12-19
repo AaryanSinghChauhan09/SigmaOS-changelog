@@ -2777,3 +2777,19 @@ improvement, release, security, and OS-integration concerns.
   web-suite, containers, ISO, CLI) — swappable-stack rules are embedded
   per domain; `sigmaos-distro-parity-and-swapping` covers the global
   swap contract.
+
+## 2026-12-19 (cont.) — Coverage tail-end: shadow-utils, pkgs-deb, STATUS.md
+
+- **SigmaOS-shadow-utils** (real component missed by earlier sweep — has
+  .git but no skill/wiki): generated `sigmaos-shadow-utils-maintenance`
+  skill + STATUS.md via generate_fleet_skills.py, added AGENTS.md pointer,
+  committed+pushed. Its pre-existing uncommitted WIP (vipw.rs etc.) left
+  untouched.
+- **SigmaOS-pkgs-deb**: STATUS.md generated+committed; repo has no GitHub
+  remote and creation is rate-limited — push pending.
+- **SigmaOS-sosreport / SigmaOS-upower** (no .git checkouts): STATUS.md
+  created on disk matching fleet format.
+- STATUS.md coverage now complete across sigmaos-work (1,949/1,949).
+- 10 scaffold-only repos + SigmaOS-pkgs-deb still blocked on GitHub
+  repo-creation rate limit ("too many repositories too quickly") — retry
+  `gh repo create` later, then push.
