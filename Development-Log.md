@@ -2829,3 +2829,16 @@ improvement, release, security, and OS-integration concerns.
   output — pushed. Verified smoke + .deb build locally.
 - Wiki: Coming-From-Debian.md added + linked from Home — pushed.
 - make debian-audit: 170/170 passed.
+
+## 2026-12-20 — Debian gap-closing round 3
+
+- SigmaOS-ISO: verify_debian_live_contents.sh now checks
+  sigmaos-debian-extras.service, its wants symlink, and the
+  SigmaOS security origin in unattended-upgrades — pushed.
+- SigmaOS-doctor: Wi-Fi link state (nmcli), print queue count
+  (lpstat -p), suspend-to-RAM probe (/sys/power/mem) — pushed.
+- Wiki: Debian-Edition-Parity-Checklist.md (live/installed/Arch
+  matrix) + Fleet-Status 2026-12-20 snapshot — pushed.
+- SigmaOS-pkgs-deb: overlay-pipeline test now builds doctor+welcome
+  .debs from siblings (5 debs end-to-end). Still local-only — GitHub
+  repo creation rate-limited; 3 commits pending push.
