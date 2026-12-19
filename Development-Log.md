@@ -2660,3 +2660,19 @@ All frontmatter validated (name/description/allowed-tools/triggers YAML OK).
 Per-repo `.agents/skills/*-maintenance` coverage remains ~1,953 skills across
 sigmaos-work fleet; global library now covers maintenance, development,
 improvement, release, security, and OS-integration concerns.
+
+## 2026-12-19 (cont.) — Per-repo coverage completion + 2 more skills
+
+- **Per-repo skill sweep closed**: audited all `sigmaos-work/SigmaOS-*`
+  checkouts — only `SigmaOS-sosreport` and `SigmaOS-upower` lacked
+  `.agents/skills/`. Generated `sigmaos-sosreport-maintenance` and
+  `sigmaos-upower-maintenance` SKILL.md files following the fleet template,
+  with domain rules drawn from each repo's AGENTS.md (plugin architecture +
+  atomic tarball output for sosreport; PowerDevice/PowerBackend traits +
+  sysfs power_supply ABI for upower), and added the "Repository Skill"
+  pointer section to both AGENTS.md files. Fleet coverage now 100%.
+- **Note**: `~/sigmaos/` is a stale pre-sweep clone set (~1,008 repos without
+  skills, behind sigmaos-work HEADs) — canonical fleet is `sigmaos-work/`.
+- Added `sigmaos-man-pages` (man(7) sections, mdoc, SYNOPSIS-matches-parser
+  rule) and `sigmaos-shell-completion` (bash-completion spec, zsh/fish,
+  FHS install paths) — global library now 122 entries, all YAML-validated.
