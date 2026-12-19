@@ -2912,3 +2912,9 @@ improvement, release, security, and OS-integration concerns.
   Signed-By, both suites); .install rules + debian-overlay test
   assertions added — pushed.
 - gh repo create still rate-limited.
+
+## 2026-12-20 — Debian gap-closing round 11
+
+- SigmaOS-pkgs: tests/debian-overlay.sh existed but ran in no CI —
+  added to test.yml self-tests block — pushed.
+- gh repo create still rate-limited.
