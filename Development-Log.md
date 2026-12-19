@@ -2699,3 +2699,22 @@ improvement, release, security, and OS-integration concerns.
   folded scalar; now parses.
 - Global library unchanged at 122 entries; per-repo fleet coverage remains
   100% across both checkouts.
+
+## 2026-12-19 (cont.) — Wiki improvement sweep
+
+- **Central wiki regen**: `generate_component_wiki.py --write` against both
+  `sigmaos-wiki-staging` and umbrella `SigmaOS.wiki` — umbrella was stale by
+  261 registry entries (4,066→4,327 declarations); 2,829 Component-*.md pages
+  refreshed, Components.md index rebuilt, 3 missing pages added. Both wiki
+  repos pushed to GitHub main.
+- **Orphan cleanup**: removed `Component-SigmaOS-probe-delete-me` (+ its
+  `Components/` entry and index/sidebar refs) from both wikis — registry
+  entry no longer declared.
+- **Fleet-Status.md**: added dated 2026-12-19 snapshot covering wiki regen,
+  skills repair, and registry counts.
+- **Per-repo wiki placeholder purge**: 730 `sigmaos-work` + 392 `~/sigmaos`
+  `wiki/Home.md` files contained unsubstituted `$comp` template placeholders
+  with generic filler text. Rewrote all 1,122 with the fleet-standard Home
+  template (real COMPONENT.toml description/purpose/responsibility + contract
+  pointer + See Also). Committed per-repo: 730 + 393 repos respectively.
+  Zero `$comp` placeholders remain in either tree.
