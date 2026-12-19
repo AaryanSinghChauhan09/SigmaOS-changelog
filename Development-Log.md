@@ -2751,3 +2751,29 @@ improvement, release, security, and OS-integration concerns.
   `gh repo create` + push.
 - Per-repo `.wiki.git` materialization still requires one-time web-UI wiki
   init per repo (documented maintainer-gated item).
+
+## 2026-12-19 (cont.) — Rules/skills/security hardening pass
+
+- **New global skill `sigmaos-secrets-audit`**: leak-prevention policy
+  (no API keys/passwords/tokens/default creds in repo, env-var/secret-manager
+  only, debug-off by default, scoped personal DB/cloud credentials,
+  fail-closed credential inputs), gitleaks/trufflehog + grep pattern sweep,
+  git-history check, rotate-first remediation workflow.
+- **Fleet secrets scan** (sigmaos-work, ~1,945 repos, high-signal patterns:
+  private keys, AKIA, ghp_, xox*, credentialed URLs): all hits benign —
+  test fixtures with fake creds and proper `${GITHUB_TOKEN}` env
+  interpolation. No real leaks found; nothing to remove.
+- **Generator hardened**: `SigmaOS/scripts/generate_fleet_skills.py`
+  security_auth domain rules extended with debug-mode-off default,
+  minimum-scope DB/cloud credentials, and fail-closed credential-input
+  validation (applies to future skill generation; committed+pushed).
+- **AGENTS.md pointer coverage completed**: fixed last 4 repos missing the
+  "Repository Skill" directive (awk, ISO, mysql, postgresql) — now 1,949/1,949
+  AGENTS.md files point at their maintenance skill; all pushed
+  (postgresql required a rebase onto a diverged remote commit).
+- Per-repo skills already carry current status, domain competitor-parity
+  benchmarks, and known-gaps checklists across all 11 OS domains
+  (kernel/boot, init, packaging, security, network, storage, desktop,
+  web-suite, containers, ISO, CLI) — swappable-stack rules are embedded
+  per domain; `sigmaos-distro-parity-and-swapping` covers the global
+  swap contract.
