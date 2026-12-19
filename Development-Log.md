@@ -2893,3 +2893,12 @@ improvement, release, security, and OS-integration concerns.
   parity with Arch session wiring; desktop-file-validate clean;
   squashfs verifier extended — pushed.
 - gh repo create still rate-limited.
+
+## 2026-12-20 — Debian gap-closing round 9
+
+- Found + fixed metapackage divergence: SigmaOS-pkgs
+  debian/sigmaos-meta sigmaos-base pulled NO sigmaos-* tools (only
+  hygiene libs); realigned Depends/Recommends with SigmaOS-pkgs-deb
+  packages/*.env per gap-plan 2.2, added trixie-sigmaos-security
+  suite to debian/conf/distributions, changelog 0.1.0-2 — pushed.
+- debian-overlay test passes; dpkg-parsechangelog clean.
