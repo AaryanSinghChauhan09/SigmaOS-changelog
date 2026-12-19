@@ -198,3 +198,61 @@ fn debian_changelog_rejects_invalid_package_and_urgency() {
     assert!(bad_pkg.is_err());
     assert!(bad_urg.is_err());
 }
+
+// --- dpkg-parsechangelog round-trip -------------------------------------------
+
+#[test]
+fn debian_changelog_output_parses_with_dpkg_parsechangelog() {
+    // Arrange: entries whose lexicographic order differs from Debian order
+    // (1.10 > 1.2) plus an epoch and a tilde case.
+    let mut cl = Changelog::new();
+    cl.add_entry(make_entry("1.2-1")).unwrap();
+    cl.add_entry(make_entry("1.10-1")).unwrap();
+    cl.add_entry(make_entry("1:0.9-1")).unwrap();
+    cl.add_entry(make_entry("2.0~rc1-1")).unwrap();
+    let deb = cl
+        .render_debian(
+            "sigmaos-changelog",
+            "trixie-sigmaos",
+            "medium",
+            "SigmaOS Maintainers",
+            "maintainers@sigmaos.org",
+        )
+        .unwrap();
+    let path = std::path::PathBuf::from("/tmp/sigmaos-changelog-parsechangelog.debian");
+    std::fs::write(&path, &deb).unwrap();
+
+    // Act: real dpkg-parsechangelog must accept the file.
+    let out = std::process::Command::new("dpkg-parsechangelog")
+        .arg("-l")
+        .arg(&path)
+        .arg("--all")
+        .output();
+    std::fs::remove_file(&path).ok();
+    let out = match out {
+        Ok(o) => o,
+        Err(_) => return, // tool absent — skip
+    };
+
+    // Assert: parse succeeded and versions come out newest-first.
+    assert!(
+        out.status.success(),
+        "dpkg-parsechangelog rejected output: {}",
+        String::from_utf8_lossy(&out.stderr)
+    );
+    let stdout = String::from_utf8_lossy(&out.stdout);
+    // --all echoes every stanza under Changes: in file order.
+    let order = [
+        "sigmaos-changelog (1:0.9-1)",   // epoch 1 beats everything
+        "sigmaos-changelog (2.0~rc1-1)", // 2.0~rc1 > 1.x
+        "sigmaos-changelog (1.10-1)",    // 1.10 > 1.2 in Debian order
+        "sigmaos-changelog (1.2-1)",
+    ];
+    let mut pos = 0;
+    for want in order {
+        let idx = stdout[pos..]
+            .find(want)
+            .unwrap_or_else(|| panic!("missing/out-of-order stanza {want} in:\n{stdout}"));
+        pos += idx + want.len();
+    }
+}

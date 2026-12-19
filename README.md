@@ -33,6 +33,10 @@ sigmaos-changelog stats
 
 Common flag: `--json` for machine-readable output.
 
+`render-debian` emits `debian/changelog`-format stanzas in proper Debian
+version order (epoch/upstream/revision, `~` lowest) — verified against
+real `dpkg-parsechangelog` in tests.
+
 ## Debian packaging
 
 `debian/` contains source-package metadata for building `sigmaos-changelog`

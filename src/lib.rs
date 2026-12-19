@@ -47,54 +47,60 @@ impl Changelog {
         self.entries.keys().cloned().collect()
     }
 
+    /// Entry versions in Debian version order, newest first.
+    fn sorted_versions(&self) -> Vec<&String> {
+        let mut v: Vec<&String> = self.entries.keys().collect();
+        v.sort_by(|a, b| debian_version_cmp(b, a));
+        v
+    }
+
     pub fn render_markdown(&self) -> String {
         let mut md = String::from("# SigmaOS Changelog\n\n");
-        for version in self.entries.keys().rev() {
-            if let Some(entry) = self.entries.get(version) {
-                md.push_str(&format!("## {}\n\n", version));
-                md.push_str(&format!("**Date:** {}\n\n", entry.date.format("%Y-%m-%d")));
-                if !entry.added.is_empty() {
-                    md.push_str("### Added\n");
-                    for item in &entry.added {
-                        md.push_str(&format!("- {}\n", item));
-                    }
-                    md.push('\n');
+        for version in self.sorted_versions() {
+            let entry = self.entries.get(version).expect("sorted key");
+            md.push_str(&format!("## {}\n\n", version));
+            md.push_str(&format!("**Date:** {}\n\n", entry.date.format("%Y-%m-%d")));
+            if !entry.added.is_empty() {
+                md.push_str("### Added\n");
+                for item in &entry.added {
+                    md.push_str(&format!("- {}\n", item));
                 }
-                if !entry.changed.is_empty() {
-                    md.push_str("### Changed\n");
-                    for item in &entry.changed {
-                        md.push_str(&format!("- {}\n", item));
-                    }
-                    md.push('\n');
+                md.push('\n');
+            }
+            if !entry.changed.is_empty() {
+                md.push_str("### Changed\n");
+                for item in &entry.changed {
+                    md.push_str(&format!("- {}\n", item));
                 }
-                if !entry.deprecated.is_empty() {
-                    md.push_str("### Deprecated\n");
-                    for item in &entry.deprecated {
-                        md.push_str(&format!("- {}\n", item));
-                    }
-                    md.push('\n');
+                md.push('\n');
+            }
+            if !entry.deprecated.is_empty() {
+                md.push_str("### Deprecated\n");
+                for item in &entry.deprecated {
+                    md.push_str(&format!("- {}\n", item));
                 }
-                if !entry.fixed.is_empty() {
-                    md.push_str("### Fixed\n");
-                    for item in &entry.fixed {
-                        md.push_str(&format!("- {}\n", item));
-                    }
-                    md.push('\n');
+                md.push('\n');
+            }
+            if !entry.fixed.is_empty() {
+                md.push_str("### Fixed\n");
+                for item in &entry.fixed {
+                    md.push_str(&format!("- {}\n", item));
                 }
-                if !entry.security.is_empty() {
-                    md.push_str("### Security\n");
-                    for item in &entry.security {
-                        md.push_str(&format!("- {}\n", item));
-                    }
-                    md.push('\n');
+                md.push('\n');
+            }
+            if !entry.security.is_empty() {
+                md.push_str("### Security\n");
+                for item in &entry.security {
+                    md.push_str(&format!("- {}\n", item));
                 }
-                if !entry.removed.is_empty() {
-                    md.push_str("### Removed\n");
-                    for item in &entry.removed {
-                        md.push_str(&format!("- {}\n", item));
-                    }
-                    md.push('\n');
+                md.push('\n');
+            }
+            if !entry.removed.is_empty() {
+                md.push_str("### Removed\n");
+                for item in &entry.removed {
+                    md.push_str(&format!("- {}\n", item));
                 }
+                md.push('\n');
             }
         }
         md
@@ -120,31 +126,30 @@ impl Changelog {
         }
 
         let mut out = String::new();
-        for version in self.entries.keys().rev() {
-            if let Some(entry) = self.entries.get(version) {
-                out.push_str(&format!(
-                    "{package} ({version}) {suite}; urgency={urgency}\n\n"
-                ));
-                let mut has_items = false;
-                for (label, items) in [
-                    ("Added", &entry.added),
-                    ("Changed", &entry.changed),
-                    ("Fixed", &entry.fixed),
-                    ("Security", &entry.security),
-                    ("Deprecated", &entry.deprecated),
-                    ("Removed", &entry.removed),
-                ] {
-                    for item in items {
-                        has_items = true;
-                        out.push_str(&format!("  * {label}: {item}\n"));
-                    }
+        for version in self.sorted_versions() {
+            let entry = self.entries.get(version).expect("sorted key");
+            out.push_str(&format!(
+                "{package} ({version}) {suite}; urgency={urgency}\n\n"
+            ));
+            let mut has_items = false;
+            for (label, items) in [
+                ("Added", &entry.added),
+                ("Changed", &entry.changed),
+                ("Fixed", &entry.fixed),
+                ("Security", &entry.security),
+                ("Deprecated", &entry.deprecated),
+                ("Removed", &entry.removed),
+            ] {
+                for item in items {
+                    has_items = true;
+                    out.push_str(&format!("  * {label}: {item}\n"));
                 }
-                if !has_items {
-                    out.push_str("  * Maintenance release.\n");
-                }
-                let rfc2822 = entry.date.format("%a, %d %b %Y %H:%M:%S +0000");
-                out.push_str(&format!("\n -- {maintainer} <{email}>  {rfc2822}\n\n"));
             }
+            if !has_items {
+                out.push_str("  * Maintenance release.\n");
+            }
+            let rfc2822 = entry.date.format("%a, %d %b %Y %H:%M:%S +0000");
+            out.push_str(&format!("\n -- {maintainer} <{email}>  {rfc2822}\n\n"));
         }
         Ok(out)
     }
@@ -223,6 +228,79 @@ fn validate_debian_urgency(urgency: &str) -> Result<(), String> {
     }
 }
 
+/// Debian version ordering (epoch : upstream - revision), ported from the
+/// dpkg `verrevcmp` algorithm — `~` sorts before everything including
+/// end-of-string, digit runs compare numerically with leading-zero ties
+/// broken toward fewer digits.
+fn debian_version_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    let (ea, ra) = split_epoch(a);
+    let (eb, rb) = split_epoch(b);
+    ea.cmp(&eb).then_with(|| vercmp(ra, rb))
+}
+
+fn split_epoch(v: &str) -> (u64, &str) {
+    match v.split_once(':') {
+        Some((e, r)) => (e.parse().unwrap_or(0), r),
+        None => (0, v),
+    }
+}
+
+fn vercmp(a: &str, b: &str) -> std::cmp::Ordering {
+    let (au, ar) = split_rev(a);
+    let (bu, br) = split_rev(b);
+    upstream_cmp(au, bu).then_with(|| upstream_cmp(ar, br))
+}
+
+fn split_rev(v: &str) -> (&str, &str) {
+    match v.rfind('-') {
+        Some(i) => (&v[..i], &v[i + 1..]),
+        None => (v, ""),
+    }
+}
+
+fn upstream_cmp(a: &str, b: &str) -> std::cmp::Ordering {
+    use std::cmp::Ordering::*;
+    let mut ai = a.chars().peekable();
+    let mut bi = b.chars().peekable();
+    loop {
+        match (ai.peek().copied(), bi.peek().copied()) {
+            (None, None) => return Equal,
+            // '~' sorts before everything, including end-of-string.
+            (None, Some('~')) => return Greater,
+            (Some('~'), None) => return Less,
+            (None, Some(_)) => return Less,
+            (Some(_), None) => return Greater,
+            (Some('~'), Some(c)) if c != '~' => {
+                ai.next();
+                bi.next();
+                return Less;
+            }
+            (Some(ca), Some(cb)) => {
+                ai.next();
+                bi.next();
+                if ca.is_ascii_digit() && cb.is_ascii_digit() {
+                    let mut na = String::from(ca);
+                    let mut nb = String::from(cb);
+                    while ai.peek().is_some_and(|c| c.is_ascii_digit()) {
+                        na.push(ai.next().unwrap());
+                    }
+                    while bi.peek().is_some_and(|c| c.is_ascii_digit()) {
+                        nb.push(bi.next().unwrap());
+                    }
+                    let na = na.trim_start_matches('0');
+                    let nb = nb.trim_start_matches('0');
+                    let ord = na.len().cmp(&nb.len()).then_with(|| na.cmp(nb));
+                    if ord != Equal {
+                        return ord;
+                    }
+                } else if ca != cb {
+                    return ca.cmp(&cb);
+                }
+            }
+        }
+    }
+}
+
 impl Default for Changelog {
     fn default() -> Self {
         Self::new()
@@ -232,6 +310,18 @@ impl Default for Changelog {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn debian_version_ordering() {
+        use std::cmp::Ordering::*;
+        assert_eq!(debian_version_cmp("1.2-1", "1.10-1"), Less);
+        assert_eq!(debian_version_cmp("1.10-1", "1.2-1"), Greater);
+        assert_eq!(debian_version_cmp("1:0.9-1", "2.0~rc1-1"), Greater);
+        assert_eq!(debian_version_cmp("2.0~rc1-1", "2.0-1"), Less);
+        assert_eq!(debian_version_cmp("1.0-1", "1.0-2"), Less);
+        assert_eq!(debian_version_cmp("1.0-1", "1.0"), Greater);
+        assert_eq!(debian_version_cmp("1.0", "1.0"), Equal);
+    }
 
     #[test]
     fn test_add_entry() {
