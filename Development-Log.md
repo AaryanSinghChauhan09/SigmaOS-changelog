@@ -2718,3 +2718,18 @@ improvement, release, security, and OS-integration concerns.
   template (real COMPONENT.toml description/purpose/responsibility + contract
   pointer + See Also). Committed per-repo: 730 + 393 repos respectively.
   Zero `$comp` placeholders remain in either tree.
+
+## 2026-12-19 (cont.) — Per-repo *_Wiki.md boilerplate replacement
+
+- Audited all `wiki/*_Wiki.md` files: 1,009 boilerplate templates in
+  sigmaos-work + 485 in ~/sigmaos (generic "provides component" filler,
+  fake API bullets, TODO boilerplate, one `SigmaOS-SigmaOS-0ad` double-prefix
+  title bug). 14+4 hand-written pages preserved.
+- Regenerated all 1,494 from COMPONENT.toml: real description
+  (description/purpose/responsibility/metadata.description), Provides/
+  Depends-on/Maturity/Category/Language contract lines, engineering
+  principles, verification gates, skill pointer, See Also. Fixed an initial
+  path-parsing bug that blanked repo names before commit.
+- Committed per-repo: 985 (sigmaos-work) + 475 (sigmaos), 0 failures.
+- Fleet push to GitHub running in background for ~1,900 repos with pending
+  commits (wiki Home.md, _Wiki.md, SKILL.md YAML repairs).
