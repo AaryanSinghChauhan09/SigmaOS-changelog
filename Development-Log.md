@@ -2902,3 +2902,13 @@ improvement, release, security, and OS-integration concerns.
   packages/*.env per gap-plan 2.2, added trixie-sigmaos-security
   suite to debian/conf/distributions, changelog 0.1.0-2 — pushed.
 - debian-overlay test passes; dpkg-parsechangelog clean.
+
+## 2026-12-20 — Debian gap-closing round 10
+
+- SigmaOS-pkgs sigmaos-archive-keyring was an empty stub despite its
+  description: vendored the real repo public key
+  (pkgbuilds/sigmaos-keyring/sigmaos.gpg) as
+  sigmaos-archive-keyring.gpg + debian/sigmaos.sources (deb822,
+  Signed-By, both suites); .install rules + debian-overlay test
+  assertions added — pushed.
+- gh repo create still rate-limited.
