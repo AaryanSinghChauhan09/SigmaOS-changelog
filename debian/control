@@ -9,6 +9,7 @@ Build-Depends: debhelper-compat (= 13),
                librust-serde-json-dev,
                librust-chrono-dev
 Standards-Version: 4.6.2
+Testsuite: autopkgtest-pkg-all
 Rules-Requires-Root: no
 
 Package: sigmaos-changelog

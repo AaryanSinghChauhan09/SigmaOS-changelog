@@ -1,0 +1,14 @@
+#!/bin/sh
+# autopkgtest smoke test for sigmaos-changelog.
+# Exercises add -> stats -> render-debian end to end against the
+# installed binary; state goes to a private XDG_STATE_HOME.
+set -eu
+
+export XDG_STATE_HOME="${ADTTMP:-/tmp}/sigmaos-changelog-state"
+mkdir -p "$XDG_STATE_HOME"
+
+sigmaos-changelog stats | grep -q 'versions:'
+sigmaos-changelog add 0.0.0-autopkgtest
+sigmaos-changelog get 0.0.0-autopkgtest | grep -q '0.0.0-autopkgtest'
+sigmaos-changelog render-debian sigmaos-changelog \
+    | grep -q 'sigmaos-changelog (0.0.0-autopkgtest) trixie-sigmaos'
