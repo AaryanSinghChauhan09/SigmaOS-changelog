@@ -6,6 +6,7 @@ SigmaOS changelog management for rolling releases.
 
 - Version entry management with categorized changes (added, changed, deprecated, removed, fixed, security)
 - Markdown rendering for release notes
+- Debian `debian/changelog` rendering for package builds (`render-debian`)
 - JSON persistence at `$XDG_STATE_HOME/sigmaos/changelog.json` — written atomically (temp file + rename) with owner-only `0600` permissions
 
 ## Build & Test
@@ -20,11 +21,19 @@ cargo fmt --check
 ## Usage
 
 ```bash
-sigmaos-changelog add 2024.12.01
+sigmaos-changelog add 1.2.3-1
+sigmaos-changelog item 1.2.3-1 added "Emit Debian changelog format"
+sigmaos-changelog item 1.2.3-1 fixed "Validate maintainer identity"
 sigmaos-changelog list
 sigmaos-changelog render
+sigmaos-changelog render-debian --maintainer "SigmaOS Maintainers <sigmaos@example.com>"
 sigmaos-changelog path
 ```
+
+`render-debian` accepts `--package`, `--distribution`, `--urgency`, and
+`--maintainer`; package/distribution/urgency default to `sigmaos-changelog`,
+`UNRELEASED`, and `medium`. Maintainer can also come from
+`SIGMAOS_DEBIAN_MAINTAINER`.
 
 ## License
 
