@@ -2793,3 +2793,18 @@ improvement, release, security, and OS-integration concerns.
 - 10 scaffold-only repos + SigmaOS-pkgs-deb still blocked on GitHub
   repo-creation rate limit ("too many repositories too quickly") — retry
   `gh repo create` later, then push.
+
+## 2026-12-19 — Debian gap-closing (SIGMAOS_DEBIAN_GAP_PLAN)
+
+- Verified Phase 1/2/4 state: trixie pin + snapshot.env already in
+  SigmaOS-ISO debian-live; PipeWire stack present in package list;
+  SigmaOS-pkgs-deb reprepro tooling + keyring/metapackage builders all
+  pass tests; sigmaos-changelog `render-debian` verified
+  dpkg-parsechangelog-valid.
+- SigmaOS-pkgs-deb: added lintian CI job (Phase 2.5 gate), and
+  trixie-sigmaos-security suite — `publish-deb.sh --suite` /
+  `SIGMAOS_DEB_SUITE` (validated), distributions.in renders both
+  suites, tests extended. Commits local; GitHub repo creation still
+  rate-limited.
+- SigmaOS-ISO: unattended-upgrades now whitelists
+  origin=SigmaOS codename=trixie-sigmaos-security (Phase 4.2). Pushed.
