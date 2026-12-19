@@ -2918,3 +2918,9 @@ improvement, release, security, and OS-integration concerns.
 - SigmaOS-pkgs: tests/debian-overlay.sh existed but ran in no CI —
   added to test.yml self-tests block — pushed.
 - gh repo create still rate-limited.
+
+## 2026-12-20 — Debian gap-closing round 12
+
+- SigmaOS-welcome: tests/smoke.sh was ungated — added to ci.yml —
+  pushed. (changelog/doctor smoke tests already gated.)
+- gh repo create still rate-limited.
