@@ -2842,3 +2842,15 @@ improvement, release, security, and OS-integration concerns.
 - SigmaOS-pkgs-deb: overlay-pipeline test now builds doctor+welcome
   .debs from siblings (5 debs end-to-end). Still local-only — GitHub
   repo creation rate-limited; 3 commits pending push.
+
+## 2026-12-20 — Debian gap-closing round 4
+
+- SigmaOS-doctor: GPU/driver detection (lspci VGA/3D listing,
+  nvidia-smi proprietary-driver state — detection only) — pushed.
+- SigmaOS-ISO: new scripts/ci/verify_debian_installer_preseed.sh
+  extracts candidate d-i initrds from the ISO, locates preseed.cfg,
+  asserts Phase-3 directives, rejects preseeded user passwords; wired
+  into debian-live-build.yml (+cpio dep) — pushed.
+- Re-verified: make debian-audit 170/170; build_debian_live.sh
+  --validate-only green (71 pkgs, snapshot pin).
+- gh repo create still rate-limited for SigmaOS-pkgs-deb.
