@@ -2733,3 +2733,21 @@ improvement, release, security, and OS-integration concerns.
 - Committed per-repo: 985 (sigmaos-work) + 475 (sigmaos), 0 failures.
 - Fleet push to GitHub running in background for ~1,900 repos with pending
   commits (wiki Home.md, _Wiki.md, SKILL.md YAML repairs).
+
+## 2026-12-19 (cont.) — Fleet push + sigmaos-tree status
+
+- **sigmaos-work fleet fully pushed**: 1,269 repos pushed in the main sweep +
+  21 stragglers (dpkg-family, SigmaOS-ISO, SigmaOS-meta) pushed on retry.
+  `SigmaOS-timer2` had diverged with duplicate commits (remote already held
+  equivalent work under `sigmaos-timer` naming) — reset local to
+  `origin/main`; 0 repos left with unpushed commits in sigmaos-work.
+- **~/sigmaos (stale tree)**: 393 wiki commits attempted; pushes mostly
+  rejected non-fast-forward as expected (remote canonical content is newer
+  from sigmaos-work). awk/mysql/postgresql local commits likewise rejected —
+  their improvements exist remotely already. 10 scaffold-only repos
+  (about/archive/disk/files/image-viewer/media-player/notify/pkg/power/
+  text-editor) have local commits but **GitHub repo creation is
+  rate-limited** ("too many repositories too quickly") — retry later via
+  `gh repo create` + push.
+- Per-repo `.wiki.git` materialization still requires one-time web-UI wiki
+  init per repo (documented maintainer-gated item).
