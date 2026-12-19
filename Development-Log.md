@@ -2629,3 +2629,34 @@ dpkg-dev Debian surface is now complete.
   (`cafb622`, pushed to `main`).
 - Known gap recorded in COMPONENT.toml: `--distribution` filter;
   perl hash-order diagnostics replaced by deterministic sorted order.
+
+## 2026-12-19 — Skill library gap-fill: dev/improvement lifecycle skills
+
+Added 9 new global skills under `~/.config/devin/skills/` (library now ~120
+entries), closing lifecycle gaps not covered by the existing 111:
+
+- `sigmaos-performance` — measure-first profiling/benchmarking (perf,
+  hyperfine, valgrind, /usr/bin/time -v), zero-copy/allocation discipline,
+  no-flaky-timing-CI rule.
+- `sigmaos-code-review` — diff review checklist: correctness gates,
+  COMPONENT.toml/contract truth, security & principle checks, severity-ordered
+  findings (kernel review + Debian review culture inspired).
+- `sigmaos-changelog` — Keep a Changelog format, Debian changelog.gz/NEWS
+  parity notes, security-section embargo coordination.
+- `sigmaos-license-audit` — SPDX/GPL-3.0-or-later compliance, REUSE spec,
+  Debian machine-readable copyright format, license-of-deps checks.
+- `sigmaos-deprecation` — reversible archive-first retirement, Provides/
+  Replaces handoff, registry + ISO/pkglist cleanup order.
+- `sigmaos-dependency-audit` — cargo audit/cargo deny, npm audit, no floating
+  ranges, 7-day vetting window, license compatibility, lockfile hygiene.
+- `sigmaos-refactoring` — behavior-preserving staged refactors, baseline
+  gates between steps, serde/persistence compat warnings.
+- `sigmaos-kernel-dev` — kernel.org coding style, module lifecycle, Kbuild/
+  Kconfig, debug discipline; unsafe allowed only in kernel/MM/driver modules.
+- `sigmaos-release-promotion` — edge→rc→stable channel promotion, soak +
+  regression gates, promote-tested-artifacts-not-rebuilds rule.
+
+All frontmatter validated (name/description/allowed-tools/triggers YAML OK).
+Per-repo `.agents/skills/*-maintenance` coverage remains ~1,953 skills across
+sigmaos-work fleet; global library now covers maintenance, development,
+improvement, release, security, and OS-integration concerns.
