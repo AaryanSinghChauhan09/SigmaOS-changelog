@@ -52,6 +52,14 @@ install -m 755 "target/${PROFILE}/sigmaos-changelog" \
         "${STAGE}/usr/bin/sigmaos-changelog"
 install -m 644 debian/copyright \
         "${STAGE}/usr/share/doc/sigmaos-changelog/copyright"
+
+# changelog.Debian.gz — Debian policy changelog for the overlay package.
+{
+    printf '%s (%s) trixie-sigmaos; urgency=medium\n\n' "sigmaos-changelog" "$VERSION"
+    printf '  * Initial SigmaOS overlay packaging.\n\n'
+    printf ' -- SigmaOS Contributors <sigmaos@users.noreply.github.com>  %s\n' \
+        "$(date -u '+%a, %d %b %Y %H:%M:%S %z')"
+} | gzip -n > "${STAGE}/usr/share/doc/sigmaos-changelog/changelog.Debian.gz"
 gzip -9 -n -c debian/changelog \
     > "${STAGE}/usr/share/doc/sigmaos-changelog/changelog.gz"
 
