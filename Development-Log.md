@@ -2924,3 +2924,9 @@ improvement, release, security, and OS-integration concerns.
 - SigmaOS-welcome: tests/smoke.sh was ungated — added to ci.yml —
   pushed. (changelog/doctor smoke tests already gated.)
 - gh repo create still rate-limited.
+
+## 2026-12-20 — Debian gap-closing: session wrap
+
+All touched repos clean; everything pushed except SigmaOS-pkgs-deb
+(4 commits) which awaits GitHub repo-creation rate limit.
+make debian-audit 170/170; all new CI gates green locally.
