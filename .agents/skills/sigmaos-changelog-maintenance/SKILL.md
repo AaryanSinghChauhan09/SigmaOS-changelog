@@ -1,6 +1,6 @@
 ---
 name: sigmaos-changelog-maintenance
-description: Maintain SigmaOS-changelog (system): SigmaOS changelog management for rolling releases
+description: "Maintain SigmaOS-changelog (system): SigmaOS changelog management for rolling releases"
 ---
 
 # SigmaOS-changelog Maintenance & Parity Skill
