@@ -2808,3 +2808,24 @@ improvement, release, security, and OS-integration concerns.
   rate-limited.
 - SigmaOS-ISO: unattended-upgrades now whitelists
   origin=SigmaOS codename=trixie-sigmaos-security (Phase 4.2). Pushed.
+
+## 2026-12-20 — Debian gap-closing round 2
+
+- SigmaOS-ISO Phase 3: preseed.cfg expanded (guided LVM partman, trixie
+  mirror + non-free-firmware, xfce-desktop task, 'sigmaos' user with
+  interactive password — liveuser creds never copied, root locked).
+- SigmaOS-ISO: sigmaos-debian-extras.service — first-boot oneshot
+  installs sigmaos-base from trixie-sigmaos overlay when
+  sigmaos-overlay.sources exists; stamped, retries until published.
+- SigmaOS-ISO CI: Phase 1.4 reproducibility job (workflow_dispatch,
+  double clean build, SHA-256 compare + manifest diff evidence) and
+  Phase 6.1 publish-debian-release job (detached GPG via
+  SIGMAOS_GPG_KEY_FILE, split parts, rolling sigmaos-debian-rolling
+  tag) — pushed.
+- SigmaOS-ISO SECURITY.md: debian-live scope + sigmaos-debian-rolling
+  channel — pushed.
+- SigmaOS-changelog: autopkgtest smoke (debian/tests/smoke,
+  Testsuite: autopkgtest-pkg-all) + lintian CI job on build-deb.sh
+  output — pushed. Verified smoke + .deb build locally.
+- Wiki: Coming-From-Debian.md added + linked from Home — pushed.
+- make debian-audit: 170/170 passed.
