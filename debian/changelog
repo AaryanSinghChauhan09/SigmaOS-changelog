@@ -1,0 +1,6 @@
+sigmaos-changelog (0.1.0-1) UNRELEASED; urgency=medium
+
+  * Initial Debian packaging for the SigmaOS changelog tool.
+  * Build with dh-cargo against packaged Rust crates.
+
+ -- SigmaOS Contributors <sigmaos@users.noreply.github.com>  Sat, 19 Dec 2026 23:10:00 +0000

@@ -21,10 +21,24 @@ cargo fmt --check
 
 ```bash
 sigmaos-changelog add 2024.12.01
+sigmaos-changelog get 2024.12.01
 sigmaos-changelog list
 sigmaos-changelog render
+sigmaos-changelog render-debian sigmaos-changelog \
+  --suite trixie-sigmaos --urgency medium \
+  --maintainer "SigmaOS Maintainers" --email maintainers@sigmaos.org
 sigmaos-changelog path
+sigmaos-changelog stats
 ```
+
+Common flag: `--json` for machine-readable output.
+
+## Debian packaging
+
+`debian/` contains source-package metadata for building `sigmaos-changelog`
+as a `.deb` with `dh-cargo` against packaged Rust crates. The intended gate
+is `sbuild` on Debian trixie plus `lintian`/`piuparts`; local `cargo` gates
+above remain the Rust verification path.
 
 ## License
 

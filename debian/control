@@ -1,0 +1,19 @@
+Source: sigmaos-changelog
+Section: utils
+Priority: optional
+Maintainer: SigmaOS Contributors <sigmaos@users.noreply.github.com>
+Build-Depends: debhelper-compat (= 13),
+               dh-cargo,
+               cargo,
+               librust-serde-dev,
+               librust-serde-json-dev,
+               librust-chrono-dev
+Standards-Version: 4.6.2
+Rules-Requires-Root: no
+
+Package: sigmaos-changelog
+Architecture: any
+Depends: ${misc:Depends}
+Description: SigmaOS changelog management for rolling releases
+ sigmaos-changelog records categorized release notes for SigmaOS components
+ and renders them as Markdown or Debian debian/changelog entries.
