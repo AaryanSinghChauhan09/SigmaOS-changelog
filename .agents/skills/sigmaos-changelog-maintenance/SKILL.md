@@ -14,8 +14,8 @@ Use this skill whenever modifying `SigmaOS-changelog` code, manifests, tests, or
 - **Rust Safety Guard (`#![forbid(unsafe_code)]`):** Yes
 - **Provides:** None declared
 - **Depends On:** None declared
-- **Test Evidence:** See STATUS.md and local cargo/shell checks
-- **Next Milestone:** Maintain test parity and close open competitor gaps
+- **Test Evidence:** cargo test: 4 unit + 9 integration green incl. real dpkg-parsechangelog round-trip of render-debian output
+- **Next Milestone:** wire render-debian into .deb packaging changelog emission (gap plan 4.4)
 
 ## 2. Source of Truth
 
