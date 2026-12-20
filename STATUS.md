@@ -56,6 +56,11 @@ Architectural and reliability patterns inspired by mature open-source components
 ### 4.1 Immediate Actions (Stabilize & Verify)
 
 - [ ] Maintain `cargo test` / CI green status and keep `COMPONENT.toml` & `wiki/` synced with fleet changes.
+- [ ] Debian-edition role: `render_debian_changelog` already emits
+  `dpkg-parsechangelog`-valid `debian/changelog` (UNRELEASED → codename +
+  urgency). Next: wire its output into `SigmaOS-pkgs-deb` point-release
+  notes so overlay debs ship real changelogs instead of the generated
+  one-line `changelog.Debian.gz`.
 
 ### 4.2 Architecture & Feature Roadmap (Developer Tools, CLI, VCS, Testing & Documentation)
 
