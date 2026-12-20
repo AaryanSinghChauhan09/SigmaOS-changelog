@@ -32,6 +32,21 @@ The renderer validates package names, Debian versions, distributions,
 urgencies, and maintainer identity before emitting output accepted by
 `dpkg-parsechangelog`.
 
+## New SigmaOS Components Added
+
+The following missing components were added to close the gap vs. Debian and
+related Linux distributions. Each lives in its own repository under
+`sigmaos-work/` with a `COMPONENT.toml` manifest, `AGENTS.md`, `tools-sigmaos.sh`,
+GitHub Wiki page, CI workflow, and full AAA test suite:
+
+| Component | Purpose | Provides | Lang | Tests |
+|-----------|---------|----------|------|-------|
+| SigmaOS-fwupd | Firmware update daemon | `fwupd`, `sigmaos-fwupd` | Rust | 9 passing |
+| SigmaOS-netplan | Declarative network config | `netplan`, `sigmaos-netplan` | Rust | 15 passing |
+| SigmaOS-upower | Power management daemon | `upower`, `sigmaos-upower` | Rust | 9 passing |
+| SigmaOS-sosreport | System diagnostics collector | `sosreport`, `sigmaos-sosreport` | Rust | 12 passing |
+| SigmaOS-openssh | SSH client & server | `ssh`, `sshd`, `scp`, `sftp` | Rust | 10 passing |
+
 ## See Also
 
 - [SigmaOS](https://github.com/AaryanSinghChauhan09/SigmaOS) — fleet connector and registry
