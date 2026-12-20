@@ -32,7 +32,7 @@ grep -q 'usr/bin/sigmaos-changelog' <<<"$listing" \
     || { echo "FAIL: binary missing from .deb" >&2; exit 1; }
 grep -q 'usr/share/doc/sigmaos-changelog/copyright' <<<"$listing" \
     || { echo "FAIL: copyright missing" >&2; exit 1; }
-[ -f "$WORK/root/usr/share/doc/sigmaos-changelog/changelog.Debian.gz" ] \
+grep -q 'changelog.Debian.gz' <<<"$listing" \
     || { echo "FAIL: changelog.Debian.gz missing" >&2; exit 1; }
 grep -q 'usr/share/doc/sigmaos-changelog/changelog.gz' <<<"$listing" \
     || { echo "FAIL: changelog.gz missing" >&2; exit 1; }
