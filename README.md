@@ -64,6 +64,6 @@ GPL-3.0-or-later
 
 Related SigmaOS **System** repositories:
 
-- [SigmaOS-arch-installer](../SigmaOS-arch-installer/README.md) — Arch Linux installer
-- [SigmaOS-pacstrap](../SigmaOS-pacstrap/README.md) — Pacstrap wrapper
-- [SigmaOS-arch-chroot](../SigmaOS-arch-chroot/README.md) — Arch chroot management
+- [SigmaOS-arch-installer](https://github.com/AaryanSinghChauhan09/SigmaOS-arch-installer) — Arch Linux installer
+- [SigmaOS-pacstrap](https://github.com/AaryanSinghChauhan09/SigmaOS-pacstrap) — Pacstrap wrapper
+- [SigmaOS-arch-chroot](https://github.com/AaryanSinghChauhan09/SigmaOS-arch-chroot) — Arch chroot management
