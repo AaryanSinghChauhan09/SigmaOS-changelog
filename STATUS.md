@@ -4,7 +4,7 @@
 
 ## 1. Current Working Status
 
-- **Description:** SigmaOS changelog management for rolling releases
+- **Description:** SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `sigmaos-changelog` · Version `0.1.0` · Kind `-changelog` · Category `system`
 - **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
