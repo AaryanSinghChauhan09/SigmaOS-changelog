@@ -8,10 +8,10 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-changelog
 - **Description:** SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order
-- **Implementation:** Rust — 3 source file(s), ~861 LOC + 3 shell script(s), ~216 LOC
+- **Implementation:** Rust — 3 source file(s), ~861 LOC + 3 shell script(s), ~217 LOC
 - **Language:** rust · **Maturity:** implemented
 - **Tests:** `tests/` present · **CI workflows:** 1
-- **Last commit:** docs: fix See Also links to match link targets and add descriptions (2026-12-22)
+- **Last commit:** fix: define root before repo_of so check resolves deps under set -u (2026-12-22)
 - **Working tree:** clean
 
 ## Connection status
