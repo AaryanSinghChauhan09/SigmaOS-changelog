@@ -5,5 +5,9 @@ category = "system"
 description = "SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order"
 license = "GPL-3.0-or-later"
 
+[contract]
+provides = ["sigmaos-changelog"]
+depends_on = []
+
 [maturity]
 status = "implemented"

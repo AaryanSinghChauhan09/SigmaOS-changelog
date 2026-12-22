@@ -6,7 +6,7 @@ SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid de
 
 SigmaOS-changelog is a SigmaOS component. **Category:** system
 
-**Provides:** (none declared)
+**Provides:** `sigmaos-changelog`
 
 **Depends on:** (none)
 
