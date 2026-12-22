@@ -3,7 +3,7 @@ name = "sigmaos-changelog"
 version = "0.1.0"
 edition = "2021"
 license = "GPL-3.0-or-later"
-description = "SigmaOS changelog management for rolling releases"
+description = "SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order"
 
 [dependencies]
 serde = { version = "1", features = ["derive"] }
