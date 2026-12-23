@@ -10,4 +10,4 @@ provides = ["sigmaos-changelog"]
 depends_on = []
 
 [maturity]
-status = "implemented"
+status = "Implemented"
