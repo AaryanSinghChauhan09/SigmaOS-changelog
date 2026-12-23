@@ -6,7 +6,7 @@ System diagnostics and reporting tool for SigmaOS — collects system informatio
 
 SigmaOS-sosreport is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `sosreport` `sigmaos-sosreport`
+**Provides:** `sosreport`, `sigmaos-sosreport`
 
 **Depends on:** (none)
 
@@ -37,6 +37,23 @@ See `AGENTS.md` and `COMPONENT.toml` for the full contract and agent rules.
 ## Roadmap
 
 **Next milestone:** log redaction + remote upload support
+
+## Debian-Track Readiness (Debian/Mint-style stability)
+
+Collected tarballs attach cleanly to the Debian-edition `sigmaos-doctor`
+support flow, and the tool runs inside a live-build chroot / `sbuild`
+schroot without hardcoded host paths:
+
+- [ ] Collected tarballs attach cleanly to the Debian-edition support/`sigmaos-doctor` flow.
+- [ ] No hardcoded host paths; runs inside live-build chroot and `sbuild` schroot.
+- [ ] Debian-edition `.deb` packaging verified lintian-clean via `scripts/build-deb.sh`.
+
+## Maintenance & R&D (Debian-like stability)
+
+- Track upstream diagnostic-collector behavior for Debian point releases and backport safe collection semantics compatible with SigmaOS identity.
+- Maintain a compatibility matrix: every sosreport plugin vs. reference behavior, with exit-code fidelity notes.
+- Regression watch: run collection tests on every Debian point release in CI; record results in `wiki/Regression-matrix.md`.
+- Research: reproducible tarball output (deterministic timestamps, ordering) for bit-identical diagnostic archives across rebuilds.
 
 ## See Also
 

@@ -6,7 +6,7 @@ Power management daemon for SigmaOS — battery, power source, and device power 
 
 SigmaOS-upower is a SigmaOS component. **Language:** rust · **Tier:** 2 · **Stability:** beta
 
-**Provides:** `upower` `sigmaos-upower`
+**Provides:** `upower`, `sigmaos-upower`
 
 **Depends on:** (none)
 
@@ -37,6 +37,22 @@ See `AGENTS.md` and `COMPONENT.toml` for the full contract and agent rules.
 ## Roadmap
 
 **Next milestone:** udev integration + suspend/hibernate hooks
+
+## Debian-Track Readiness (Debian/Mint-style stability)
+
+Power-device telemetry feeds the Debian-edition `sigmaos-doctor` health
+checks (laptop lid/suspend resume), and the daemon runs inside a
+live-build chroot / `sbuild` schroot without hardcoded host sysfs paths:
+
+- [ ] Power-device telemetry feeds the Debian-edition `sigmaos-doctor` health checks (laptop lid/suspend resume).
+- [ ] Runs inside live-build chroot and `sbuild` schroot without hardcoded host sysfs paths.
+
+## Maintenance & R&D (Debian-like stability)
+
+- Track upstream power-daemon behavior for Debian point releases and backport safe telemetry semantics compatible with SigmaOS identity.
+- Maintain a compatibility matrix: every power-device type/state vs. reference behavior, with exit-code fidelity notes.
+- Regression watch: run enumeration/dump tests on every Debian point release in CI; record results in `wiki/Regression-matrix.md`.
+- Research: reproducible power-report output for consistent support-ticket diagnostics.
 
 ## See Also
 
