@@ -30,6 +30,10 @@ the Mint desktop conventions onto the SigmaOS stack.
 | `timeshift`-style snapshots (Mint default) | `SigmaOS-timeshift` + `80sigmaos-timeshift-snapshot` apt hook on the Debian image | Implemented; live on trixie image |
 | Compatibility dispatch layer | `SigmaOS-mint` — backend-dispatch CLI over apt/dpkg | Implemented (Rust, tested) |
 | Update/backup managers | `SigmaOS-mintnanny`-class components, `SigmaOS-update`, `SigmaOS-backup-manager` | Component present |
+| Update policy engine (channel + per-class auto/hold decisions) | `SigmaOS-mintupdate` — `UpdateBackend` trait, stable/current channels, CLI | Implemented locally (Beta); GitHub repo pending |
+| Software sources management (`sources.list`/deb822) | `SigmaOS-mintsources` — `.sources` + `.list` parse/validate/add/remove | Implemented locally (Beta); GitHub repo pending |
+| Backup snapshots with integrity manifests | `SigmaOS-mintbackup` — create/verify/restore/prune, SHA-256 manifests | Implemented locally (Beta); GitHub repo pending |
+| Security-only unattended upgrades | `SigmaOS-unattended-upgrades` — origin-pattern matcher + upgrade planner | Beta; wired into `trixie-sigmaos-security` overlay |
 
 ## Desktop & Session
 
