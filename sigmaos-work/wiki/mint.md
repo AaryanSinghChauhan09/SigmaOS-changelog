@@ -25,14 +25,14 @@ the Mint desktop conventions onto the SigmaOS stack.
 | `apt`/`mint`-sources friendly update UX | `SigmaOS-apt-mint` — APT security-pocket/policy integration | Implemented (Rust) |
 | `mintlocale` language support tool | `SigmaOS-mintlocale` — locale.list parser/generator | Implemented (Rust) |
 | `mintwelcome` first-run welcome | `SigmaOS-welcome` (+ `mintwelcome`-class first-boot flow in ISO) | Implemented; packaged as `.deb` |
-| `mintstick` USB writer | `SigmaOS-mintstick` | Component present |
+| `mintstick` USB writer | `SigmaOS-mintstick` — ISO9660 inspect, device probe, guarded dd write | Implemented; Beta |
 | `mintdrives`/`mintinstall`-class driver & software UX | `SigmaOS-mint-drivers` | Component present |
 | `timeshift`-style snapshots (Mint default) | `SigmaOS-timeshift` + `80sigmaos-timeshift-snapshot` apt hook on the Debian image | Implemented; live on trixie image |
 | Compatibility dispatch layer | `SigmaOS-mint` — backend-dispatch CLI over apt/dpkg | Implemented (Rust, tested) |
 | Update/backup managers | `SigmaOS-mintnanny`-class components, `SigmaOS-update`, `SigmaOS-backup-manager` | Component present |
-| Update policy engine (channel + per-class auto/hold decisions) | `SigmaOS-mintupdate` — `UpdateBackend` trait, stable/current channels, CLI | Implemented locally (Beta); GitHub repo pending |
-| Software sources management (`sources.list`/deb822) | `SigmaOS-mintsources` — `.sources` + `.list` parse/validate/add/remove | Implemented locally (Beta); GitHub repo pending |
-| Backup snapshots with integrity manifests | `SigmaOS-mintbackup` — create/verify/restore/prune, SHA-256 manifests | Implemented locally (Beta); GitHub repo pending |
+| Update policy engine (channel + per-class auto/hold decisions) | `SigmaOS-mintupdate` — `UpdateBackend` trait, stable/current channels, CLI, `.deb` packaging | Beta; pushed |
+| Software sources management (`sources.list`/deb822) | `SigmaOS-mintsources` — `.sources` + `.list` parse/validate/add/remove, `.deb` packaging | Beta; pushed |
+| Backup snapshots with integrity manifests | `SigmaOS-mintbackup` — create/verify/restore/prune, SHA-256 manifests, `.deb` packaging | Beta; pushed |
 | Security-only unattended upgrades | `SigmaOS-unattended-upgrades` — origin-pattern matcher + upgrade planner | Beta; wired into `trixie-sigmaos-security` overlay |
 
 ## Desktop & Session
