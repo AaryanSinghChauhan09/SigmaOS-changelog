@@ -7,7 +7,7 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 ## Current working status
 
 - **Component:** SigmaOS-changelog
-- **Description:** SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order
+- **Description:** Changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order
 - **Implementation:** Rust — 3 source file(s), ~861 LOC + 3 shell script(s), ~217 LOC
 - **Language:** rust · **Maturity:** Implemented
 - **Tests:** `tests/` present · **CI workflows:** 1

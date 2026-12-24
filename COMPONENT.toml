@@ -2,7 +2,7 @@
 name = "SigmaOS-changelog"
 version = "0.1.0"
 category = "Documentation"
-description = "SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order"
+description = "Changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order"
 language = "rust"
 license = "GPL-3.0-or-later"
 

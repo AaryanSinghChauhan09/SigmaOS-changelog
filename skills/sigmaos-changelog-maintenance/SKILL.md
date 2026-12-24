@@ -13,7 +13,7 @@ Use this skill whenever modifying `SigmaOS-changelog` code, tests, manifests, or
 |-------|-------|
 | **Name** | `SigmaOS-changelog` |
 | **Kebab** | `changelog` |
-| **Description** | SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order |
+| **Description** | Changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order |
 | **Version** | 0.1.0 |
 | **Kind** | component |
 | **Category** | system |

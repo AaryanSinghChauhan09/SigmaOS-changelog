@@ -1,6 +1,6 @@
 # SigmaOS-changelog Component Wiki
 
-SigmaOS changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order
+Changelog management for rolling releases + dpkg-parsechangelog-valid debian/changelog emission in Debian version order
 
 ## Overview
 
