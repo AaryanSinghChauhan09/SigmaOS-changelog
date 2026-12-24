@@ -13,6 +13,7 @@ SigmaOS ships as multiple distribution personalities, each with its own kernel, 
 | Fedora-like | `dnf` via `sigmaos-dnf` | Fedora Blue-Orange | [fedora.md](fedora.md) |
 | Gentoo-like | `emerge` via `sigmaos-emerge` | Gentoo Blue-Yellow | [gentoo.md](gentoo.md) |
 | Zorin-like | `apt` via `sigmaos-apt` | Zorin Grey `#2A2A2A` | [zorin.md](zorin.md) |
+| Mint-class (LMDE-style) | `apt` via `sigmaos-apt` + `sigmaos-mint` dispatch | Debian Blue `#1F2351` | [mint.md](mint.md) |
 
 ## Fleet Overview
 
