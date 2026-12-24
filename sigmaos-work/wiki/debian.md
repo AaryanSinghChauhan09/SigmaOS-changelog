@@ -42,6 +42,12 @@ verified on both BIOS and UEFI firmware in CI.
   runner), `SigmaOS-sbuild` (clean-room chroot build planner),
   `SigmaOS-ufw` (nftables policy compiler with persistent config) —
   all Beta with AAA tests.
+- **Install verification**: `tests/repo-install.sh` in
+  `SigmaOS-pkgs-deb` builds every deb, assembles a flat apt repo, and
+  runs a real `apt-get install sigmaos-base` inside a pinned
+  `debian:trixie-slim` container against the live trixie archive —
+  dependency resolution, payload install, and per-binary smoke all
+  verified end-to-end before the signed overlay publish.
 
 ## Init System
 
