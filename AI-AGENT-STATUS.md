@@ -8,20 +8,21 @@ state. Regenerate rather than hand-editing; per-repo truth lives in
 
 - **Component:** SigmaOS-changelog
 - **Description:** SigmaOS changelog management for rolling releases
-- **Implementation:** Rust crate — 2 source file(s), ~384 LOC
-- **Language:** rust · **Maturity:** unknown
-- **Tests:** no `tests/` dir · **CI workflows:** 1
-- **Last commit:** chore: remove accidentally committed nested sigmaos-work snapshot (2026-12-11)
+- **Implementation:** Rust crate — 4 source file(s), ~750 LOC
+- **Language:** rust · **Maturity:** beta
+- **Tests:** `tests/integration_test.rs` + `tests/cli_test.rs` — 15 unit/integration tests passing
+- **CI workflows:** 2 (`ci.yml`, `component-ci.yml`)
+- **Last commit:** debian: complete COMPONENT.toml contract, add CLI integration tests and debian tool
 - **Working tree:** clean
 
 ## Connection status
 
 - **Origin:** https://github.com/AaryanSinghChauhan09/SigmaOS-changelog.git
 - **Unpushed commits:** 0
-- **Registry:** declared in COMPONENTS.toml
+- **Registry:** declared in COMPONENT.toml
 - **Interconnect:** `tools-sigmaos.sh` present
-- **Provides:** —
-- **Depends on:** —
+- **Provides:** `sigmaos-changelog`, `debian-changelog-rendering`
+- **Depends on:** (none)
 
 ## AI agent rules for future development
 
@@ -43,3 +44,11 @@ Fleet-wide rules (apply to every change in this repo):
 - Never commit secrets/keys/tokens — env vars or a secret manager only.
 - Component docs live in the GitHub Wiki; this file is generated status,
   not prose documentation.
+
+## Debian / Mint track
+
+- `render-debian` produces `debian/changelog`-compatible output validated
+  against `dpkg-parsechangelog` acceptance rules.
+- `tools-sigmaos.sh debian` renders the changelog via the interconnect tool.
+- CLI integration tests cover invalid flags, missing maintainer, empty
+  changelog, and non-zero exit codes.

@@ -1,27 +1,28 @@
 # SigmaOS-changelog — Status, Connections & AI Agent Development Rules
 
-> **Last Inspected:** 2026-12-08 | **Component ID:** `sigmaos-changelog` | **License:** `GPL-3.0-or-later`
+> **Last Inspected:** 2026-12-26 | **Component ID:** `sigmaos-changelog` | **License:** `GPL-3.0-or-later`
 
 ## 1. Current Working Status
 
 - **Description:** SigmaOS changelog management for rolling releases
 - **Working State:** **Implemented & Tested**
 - **Component Metadata:** Name `sigmaos-changelog` · Version `0.1.0` · Kind `-changelog` · Category `system`
-- **Declared Maturity:** `Unspecified` | **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
-- **Test Evidence:** Not recorded in COMPONENT.toml
-- **Next Milestone:** Not recorded in COMPONENT.toml
+- **Declared Maturity:** `Beta`
+- **Active Registry (`COMPONENTS-ACTIVE.toml`):** No
+- **Test Evidence:** Recorded in `COMPONENT.toml` ([maturity] test_evidence = "15 unit/integration tests passing")
+- **Next Milestone:** CLI JSON output standardization and manpages
 - **Primary Language & Build:** `Rust` (`Cargo.toml`)
-- **Codebase Footprint:** 5 source file(s), 704 non-empty LOC, 1 dedicated test file(s), Unit/Inline Tests: Yes
+- **Codebase Footprint:** 4 source file(s), ~750 non-empty LOC, 2 dedicated test file(s), Unit/Inline Tests: Yes
 - **Rust Safety Guard:** Yes (`#![forbid(unsafe_code)]` present)
 - **Cargo Crates:** `chrono`, `serde`, `serde_json`
 - **CI Workflows:** `ci.yml`, `component-ci.yml`
-- **Git State:** Branch `main` · Remote `https://github.com/AaryanSinghChauhan09/SigmaOS-changelog.git` · Last Commit: `964607b (2026-12-08) Log home-provisioning impl + fleet verification sweep` · Dirty Paths: 83
+- **Git State:** Branch `main` · Remote `https://github.com/AaryanSinghChauhan09/SigmaOS-changelog.git` · Working tree clean
 
 ## 2. Connection Status (SigmaOS Fleet Interconnectivity)
 
-- **Provides:** None declared
+- **Provides:** `sigmaos-changelog`, `debian-changelog-rendering`
 - **Consolidation / Suite Status:** Standalone (not part of a consolidated suite in `CONSOLIDATION.toml`)
-- **Fleet Control Plane (`SigmaOS`):** `tools-sigmaos.sh` Present · `AGENTS.md` Present · `COMPONENTS.toml` Registered
+- **Fleet Control Plane (`SigmaOS`):** `tools-sigmaos.sh` Present · `AGENTS.md` Present · `COMPONENT.toml` Registered
 - **GitHub Wiki Staging (`wiki/`):** Present & Clean
 - **Reverse Dependents (0):** None
 - **Declared Dependencies (0, 0 unresolved):**
@@ -62,3 +63,19 @@ Architectural and reliability patterns inspired by mature open-source components
 1. Standardize `--json` + human CLI output, deterministic exit codes, and streaming zero-alloc I/O (ripgrep/git-cliff pattern).
 2. Add comprehensive CLI integration tests covering invalid flags, stdin/stdout pipes, and non-zero failure paths.
 3. Publish shell completions, manpages, and clean `wiki/` documentation.
+
+### 4.3 Debian / Mint Track (Stability & Packaging)
+
+`SigmaOS-changelog` renders rolling-release entries as Debian `debian/changelog` for package builds:
+
+- [ ] Signed `.deb` publish into `trixie-sigmaos` via `SigmaOS-pkgs-deb/scripts/publish-deb.sh`
+- [ ] `render-debian` command wired into `tools-sigmaos.sh` (complete)
+- [ ] CLI integration tests for `render-debian` invalid flags and non-zero exit codes (complete)
+- [ ] Installed-system verification on clean trixie: `apt install sigmaos-changelog`; `piuparts` and `autopkgtest` green in CI
+
+## Maintenance & R&D (Debian-like stability)
+
+- Track Debian `debian/changelog` format changes across stable releases; keep `render_debian_changelog` output compatible.
+- Maintain a compatibility matrix: every Debian changelog field vs. `dpkg-parsechangelog` acceptance, with validation edge cases.
+- Regression watch: run `render-debian` output through `dpkg-parsechangelog` on every Debian point release in CI; record results in `wiki/Regression-matrix.md`.
+- Research: reproducible changelog output for deterministic package-verification fixtures; deterministic `SOURCE_DATE_EPOCH`-aware date rendering.
