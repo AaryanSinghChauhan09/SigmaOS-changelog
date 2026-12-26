@@ -2,7 +2,7 @@
 # tools-sigmaos.sh - Interconnect tool for SigmaOS component
 # Provides integration with other SigmaOS components.
 # Usage: ./tools-sigmaos.sh <command>
-# Commands: info, test, build, sync, deps, peers, link, status, check
+# Commands: info, test, build, sync, deps, peers, link, status, check, debian
 set -eu
 cmd="${1:-info}"
 here=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
@@ -73,5 +73,14 @@ case "$cmd" in
     git log --oneline -1 2>/dev/null
     ;;
   sync)  cd "$here" && git pull --rebase origin main 2>/dev/null && git push origin main 2>/dev/null || echo "sync skipped (no remote)" ;;
-  *) echo "usage: $0 [info|test|build|sync|deps|peers|link|status|check]" >&2; exit 2 ;;
+  debian)
+    have_cargo || { echo "no cargo targets" >&2; exit 2; }
+    cargo run --manifest-path "$here/Cargo.toml" -- render-debian \
+      --package sigmaos-changelog \
+      --distribution UNRELEASED \
+      --urgency medium \
+      --maintainer "SigmaOS Maintainers <sigmaos@example.com>" 2>/dev/null \
+    || { echo "failed to render debian changelog" >&2; exit 1; }
+    ;;
+  *) echo "usage: $0 [info|test|build|sync|deps|peers|link|status|check|debian]" >&2; exit 2 ;;
 esac

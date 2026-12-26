@@ -1,6 +1,16 @@
 [component]
 name = "sigmaos-changelog"
 version = "0.1.0"
+kind = "changelog"
 category = "system"
 description = "SigmaOS changelog management for rolling releases"
 license = "GPL-3.0-or-later"
+maturity = "beta"
+
+[contract]
+provides = ["sigmaos-changelog", "debian-changelog-rendering"]
+depends_on = []
+
+[registry]
+test_evidence = "15 unit/integration tests passing"
+next_milestone = "cli json output standardization and manpages"
