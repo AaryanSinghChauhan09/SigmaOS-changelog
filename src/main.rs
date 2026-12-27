@@ -23,22 +23,30 @@ fn save(cl: &Changelog) -> Result<(), String> {
     cl.save_to(&state_path())
 }
 
+fn usage_text() -> &'static str {
+    "usage: sigmaos-changelog <command> [--json] [args]\n\
+     commands:\n\
+     \x20 add <version>             Add a new version entry\n\
+     \x20 get <version>             Show one version entry\n\
+     \x20 list                      List all versions\n\
+     \x20 render                    Render changelog as markdown\n\
+     \x20 render-debian <package>   Render valid debian/changelog entries\n\
+     \x20 path                      Show state file path\n\
+     \x20 stats                     Summary statistics\n\
+     flags:\n\
+     \x20 --json                    Machine-readable JSON output\n\
+     \x20 --suite <name>            Debian suite (default: trixie-sigmaos)\n\
+     \x20 --urgency <level>         Debian urgency (default: medium)\n\
+     \x20 --maintainer <name>       Maintainer name\n\
+     \x20 --email <addr>            Maintainer email\n"
+}
+
+fn print_usage() {
+    print!("{}", usage_text());
+}
+
 fn usage() -> ! {
-    eprintln!("usage: sigmaos-changelog <command> [--json] [args]");
-    eprintln!("commands:");
-    eprintln!("  add <version>             Add a new version entry");
-    eprintln!("  get <version>             Show one version entry");
-    eprintln!("  list                      List all versions");
-    eprintln!("  render                    Render changelog as markdown");
-    eprintln!("  render-debian <package>   Render valid debian/changelog entries");
-    eprintln!("  path                      Show state file path");
-    eprintln!("  stats                     Summary statistics");
-    eprintln!("flags:");
-    eprintln!("  --json                    Machine-readable JSON output");
-    eprintln!("  --suite <name>            Debian suite (default: trixie-sigmaos)");
-    eprintln!("  --urgency <level>         Debian urgency (default: medium)");
-    eprintln!("  --maintainer <name>       Maintainer name");
-    eprintln!("  --email <addr>            Maintainer email");
+    eprint!("{}", usage_text());
     exit(2);
 }
 
@@ -51,6 +59,11 @@ fn main() {
 
     if args.is_empty() {
         usage();
+    }
+
+    if matches!(args[0].as_str(), "-h" | "--help" | "help") {
+        print_usage();
+        return;
     }
 
     let mut cl = load();
