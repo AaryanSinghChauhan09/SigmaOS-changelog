@@ -2,6 +2,7 @@
 
 - [Home](Home.md)
 - [changelog_Wiki](changelog_Wiki.md) — SigmaOS-changelog Component Wiki
+- [Development-Plan](Development-Plan.md) — SigmaOS-changelog — Development Plan
 - [Regression-matrix](Regression-matrix.md) — SigmaOS-SigmaOS-changelog — Regression Matrix
 - [SIGMAOS-CHANGELOG_Wiki](SIGMAOS-CHANGELOG_Wiki.md) — SigmaOS-SigmaOS-changelog Component Wiki
 
